@@ -403,6 +403,7 @@ body.tank .tankbar{transform:translate(-50%,0)}
 
   <h3>Juego</h3>
   <label class="sw"><input type="checkbox" id="sZen"><span>Modo zen (no marca errores)</span></label>
+  <label class="sw"><input type="checkbox" id="sLite"><span>Modo liviano (pa teléfonos más modestos: menos efectos, mismo juego)</span></label>
   <button class="btn" id="btnInstall">Agregar a mi pantalla de inicio</button>
   <button class="btn alt" id="btnFull2">Pantalla completa</button>
   <button class="btn alt" id="btnTour">Ver el recorrido de nuevo</button>
@@ -641,6 +642,10 @@ const MOODS = {
   d: {name:'de madrugada', bpm:[54,66], root:[50,55], tim:['glass','felt','breath','bell'], tex:['drone','rain','drone','wind'], rev:[4.5,6.5]},
 };
 const PHONE = matchMedia('(pointer:coarse)').matches;   // teléfono/tablet (parlante chico)
+/* modo liviano: menos efectos (mismo juego, mismas melodías) pa teléfonos y tablets modestos.
+   settings.lite: 'auto' (se decide solo), true (siempre) o false (nunca) */
+const autoLite = () => PHONE && ((navigator.deviceMemory||8)<=4 || (navigator.hardwareConcurrency||8)<=4);
+let LITE = settings.lite===true || (settings.lite!==false && (settings.liteAuto || autoLite()));
 const moodNow = (h=new Date().getHours()) => h>=6&&h<12 ? 'm' : h>=12&&h<19 ? 't' : h>=19 ? 'n' : 'd';
 const CHORD = {m:[0,3,7,14], M:[0,4,7,14], '5':[0,7,12,19], s:[0,5,7,12]};
 const PROGS = {
@@ -719,8 +724,10 @@ let curSong = makeSong(newSeed(), moodNow());
 
 /* ---------- audio ---------- */
 let ac=null, master, revSend, rev, dlySend, dly, fbG, noiseBuf, noise2;
-function impulse(sec){ const len=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(2,len,ac.sampleRate);
-  for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); } return b; }
+function impulse(sec){
+  const chs = LITE ? 1 : 2; if(LITE) sec=Math.min(sec,1.4);   // modo liviano: reverb corto y mono (la convolución es lo más pesado del audio)
+  const len=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(chs,len,ac.sampleRate);
+  for(let ch=0;ch<chs;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); } return b; }
 /* iPhones con iOS antiguo (sin audioSession): tocar un audio HTML silencioso en loop pasa
    el teléfono a modo "reproducción" y así el sonido no se corta con el switch de silencio */
 function unlockIOS(){
@@ -738,7 +745,9 @@ function initAudio(){
   try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
   // 'playback' le pide al teléfono un búfer más holgado: menos crujidos en Android de gama media
   const AC=window.AudioContext||window.webkitAudioContext;
-  try{ ac = new AC({latencyHint:'playback'}); }catch(e){ ac = new AC(); }
+  // modo liviano: la mitad de muestras por segundo = la mitad de trabajo pal procesador (suena igual de bien en parlantes de teléfono)
+  try{ ac = new AC(LITE ? {latencyHint:'playback', sampleRate:22050} : {latencyHint:'playback'}); }
+  catch(e){ try{ ac = new AC({latencyHint:'playback'}); }catch(e2){ ac = new AC(); } }
   unlockIOS();
   master=ac.createGain(); master.gain.value=settings.vol;
   const comp=ac.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=2.5; comp.knee.value=12;
@@ -765,17 +774,25 @@ function applyFx(S){
   fbG.gain.value=S.fb; dlySend.gain.value=S.dsend;
   if(seq.on) startTexture(S);
 }
-function out(node, pan=0, wet=true){
+/* conecta un sonido a la mezcla. life = segundos que dura; después se desconecta pa que no se acumulen nodos */
+const liveNodes=[];
+function out(node, pan=0, wet=true, life=5){
   let dest=node;
-  if(ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); node.connect(p); dest=p; }
+  if(!LITE && ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); node.connect(p); dest=p; }
   dest.connect(master); dest.connect(revSend); if(wet) dest.connect(dlySend);
+  if(life!==Infinity) liveNodes.push({a:node, b:dest, end:ac.currentTime+life});
 }
+setInterval(()=>{   // barrendero: desconecta lo que ya terminó de sonar
+  if(!ac || !liveNodes.length) return; const now=ac.currentTime;
+  for(let i=liveNodes.length-1;i>=0;i--){ const n=liveNodes[i]; if(now>n.end){ try{ n.a.disconnect(); if(n.b!==n.a) n.b.disconnect(); }catch(e){} liveNodes.splice(i,1); } }
+},1000);
 function env(param,t,a,peak,dec){ param.setValueAtTime(0.0001,t); param.exponentialRampToValueAtTime(peak,t+a); param.exponentialRampToValueAtTime(0.0001,t+a+dec); }
 function osc(type,f,t,stop,detune=0){ const o=ac.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=detune; o.start(t); o.stop(stop); return o; }
 
 function voice(kind,freq,t,vel,pan=0,detune=0){
-  const g=ac.createGain(); out(g,pan,true);
-  const part=(type,f,amp,att,dec)=>{ const o=osc(type,f,t,t+att+dec+.1,detune), og=ac.createGain(); env(og.gain,t,att,amp,dec); o.connect(og); og.connect(g); };
+  const g=ac.createGain(); out(g,pan,true,(t-ac.currentTime)+3.5);
+  let np=0;   // modo liviano: solo el parcial principal de cada instrumento
+  const part=(type,f,amp,att,dec)=>{ if(LITE && np++>0) return; const o=osc(type,f,t,t+att+dec+.1,detune), og=ac.createGain(); env(og.gain,t,att,amp,dec); o.connect(og); og.connect(g); };
   switch(kind){
     case 'bell':    part('sine',freq,vel,.004,1.9); part('sine',freq*2,vel*.2,.004,.7); part('sine',freq*3.01,vel*.05,.004,.3); break;
     case 'glass':   part('sine',freq,vel*.8,.02,2.8); part('sine',freq*2.003,vel*.16,.04,1.6); part('sine',freq*4.007,vel*.04,.04,.8); break;
@@ -783,13 +800,16 @@ function voice(kind,freq,t,vel,pan=0,detune=0){
     case 'marimba': part('sine',freq,vel*1.05,.003,.8); part('sine',freq*3.99,vel*.12,.002,.08); part('triangle',freq*2,vel*.05,.003,.25); break;
     case 'felt': {
       const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=Math.min(2400,freq*4); f.connect(g);
-      [['triangle',1,vel*1.25],['sine',2,vel*.25]].forEach(([ty,m,a])=>{ const o=osc(ty,freq*m,t,t+2,detune), og=ac.createGain(); env(og.gain,t,.008,a,1.5); o.connect(og); og.connect(f); });
+      [['triangle',1,vel*1.25],['sine',2,vel*.25]].slice(0, LITE?1:2).forEach(([ty,m,a])=>{ const o=osc(ty,freq*m,t,t+2,detune), og=ac.createGain(); env(og.gain,t,.008,a,1.5); o.connect(og); og.connect(f); });
       break; }
     case 'pluck': {
-      const o=osc('triangle',freq,t,t+1.2,detune), o2=osc('sawtooth',freq,t,t+1.2,detune+5), f=ac.createBiquadFilter(), og=ac.createGain(), m=ac.createGain();
-      m.gain.value=.18; f.type='lowpass'; f.Q.value=1; f.frequency.setValueAtTime(2400,t); f.frequency.exponentialRampToValueAtTime(380,t+.4);
-      o.connect(f); o2.connect(m); m.connect(f); f.connect(og); og.connect(g); env(og.gain,t,.005,vel*.85,.9); break; }
+      const o=osc('triangle',freq,t,t+1.2,detune), f=ac.createBiquadFilter(), og=ac.createGain();
+      f.type='lowpass'; f.Q.value=1; f.frequency.setValueAtTime(2400,t); f.frequency.exponentialRampToValueAtTime(380,t+.4);
+      o.connect(f); f.connect(og); og.connect(g); env(og.gain,t,.005,vel*.85,.9);
+      if(!LITE){ const o2=osc('sawtooth',freq,t,t+1.2,detune+5), m=ac.createGain(); m.gain.value=.18; o2.connect(m); m.connect(f); }
+      break; }
     case 'breath': {
+      if(LITE){ part('sine',freq,vel*.95,.05,1.5); break; }   // sin el ruido filtrado (pesado)
       const s=ac.createBufferSource(); s.buffer=noise2; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=18;
       const ng=ac.createGain(); env(ng.gain,t,.06,vel*1.6,1.4); s.connect(f); f.connect(ng); ng.connect(g); s.start(t,Math.random()*1.5); s.stop(t+1.8);
       part('sine',freq,vel*.85,.05,1.5); part('sine',freq*2,vel*.12,.05,.9); break; }
@@ -805,15 +825,16 @@ function bonk(){
   env(g.gain,t,.005,.4,.3);
 }
 function bass(f,t,amp,dec){
-  const g=ac.createGain(); out(g,0,false);
+  const g=ac.createGain(); out(g,0,false,(t-ac.currentTime)+dec+1);
   const o=osc('sine',f,t,t+dec+.3), o2=osc('triangle',f*2,t,t+dec*.6), g2=ac.createGain(); g2.gain.value = PHONE ? .38 : .1;
   o.connect(g); o2.connect(g2); g2.connect(g);
   if(PHONE){ const o3=osc('sine',f*3,t,t+dec*.5), g3=ac.createGain(); g3.gain.value=.16; o3.connect(g3); g3.connect(g); }  // armónicos: el oído "rellena" la nota grave
   env(g.gain,t,.02,amp,dec);
 }
 function pad(kind,chord,t,dur){
-  const g=ac.createGain(); out(g,0,false); let peak=.02, att=.9;
-  if(kind==='warm'){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=850; f.connect(g); chord.forEach(fr=>[-7,7].forEach(dt=>osc('sawtooth',fr,t,t+dur+2.5,dt).connect(f))); peak=.018; }
+  const g=ac.createGain(); out(g,0,false,(t-ac.currentTime)+dur+3); let peak=.02, att=.9;
+  if(LITE){ chord.slice(0,3).forEach(fr=>osc('triangle',fr,t,t+dur+2.5).connect(g)); peak=.03; att=1.2; }   // un oscilador por nota
+  else if(kind==='warm'){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=850; f.connect(g); chord.forEach(fr=>[-7,7].forEach(dt=>osc('sawtooth',fr,t,t+dur+2.5,dt).connect(f))); peak=.018; }
   else if(kind==='airy'){ chord.forEach(fr=>{ osc('triangle',fr,t,t+dur+2.5).connect(g); const h=osc('sine',fr*2,t,t+dur+2.5,4), hg=ac.createGain(); hg.gain.value=.3; h.connect(hg); hg.connect(g); }); peak=.03; att=1.5; }
   else { chord.forEach(fr=>[-4,4].forEach(dt=>osc('sine',fr,t,t+dur+2.5,dt).connect(g))); peak=.035; att=1.2; }
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+att); g.gain.setValueAtTime(peak,t+dur); g.gain.exponentialRampToValueAtTime(0.0001,t+dur+2.2);
@@ -829,8 +850,11 @@ function raindrop(t){ const f=1800+Math.random()*1600, o=osc('sine',f,t,t+.08), 
 let texNodes=[];
 function startTexture(S){
   stopTexture(); if(!ac) return; const t=ac.currentTime;
-  const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); out(g,0,false);
-  if(S.tex==='wind'){
+  const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); out(g,0,false,Infinity);
+  if(LITE){   // modo liviano: a lo más un drone simple
+    if(S.tex==='drone'){ const o1=osc('sine',(PHONE?2:1)*S.droneF,t,t+36000); o1.connect(g); g.gain.exponentialRampToValueAtTime(.03,t+5); texNodes=[o1,g]; }
+    else texNodes=[g];
+  } else if(S.tex==='wind'){
     const s=ac.createBufferSource(); s.buffer=noise2; s.loop=true; const f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.4; f.frequency.value=600;
     const l=osc('sine',.05,t,t+36000), lg=ac.createGain(); lg.gain.value=350; l.connect(lg); lg.connect(f.frequency);
     s.connect(f); f.connect(g); s.start(t); g.gain.exponentialRampToValueAtTime(.035,t+4); texNodes=[s,l,g];
@@ -840,7 +864,7 @@ function startTexture(S){
     o1.connect(g); o2.connect(g); o3.connect(g3); g3.connect(g); g.gain.exponentialRampToValueAtTime(.03,t+5); texNodes=[o1,o2,o3,g];
   } else texNodes=[g];
 }
-function stopTexture(){ if(!ac) return; const t=ac.currentTime; texNodes.forEach(n=>{ if(n instanceof GainNode){ n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0.0001,t,.6); } else { try{ n.stop(t+3); }catch(e){} } }); texNodes=[]; }
+function stopTexture(){ if(!ac) return; const t=ac.currentTime; texNodes.forEach(n=>{ if(n instanceof GainNode){ n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0.0001,t,.6); setTimeout(()=>{ try{ n.disconnect(); }catch(e){} },4000); } else { try{ n.stop(t+3); }catch(e){} } }); texNodes=[]; }
 
 /* ---------- secuenciador: recorre las 81 casillas como partitura ---------- */
 const seq={on:false, step:0, next:0, timer:null}; const visQ=[];
@@ -1144,8 +1168,8 @@ const Marble = (()=>{
   let vel, pres, dye, divF, curlF, hatF, backF, asp=1;
   function sizes(){
     const dpr=Math.min(devicePixelRatio||1,2), W=Math.max(2,innerWidth||0), Hh=Math.max(2,innerHeight||0), short=Math.min(W,Hh);
-    const sim=150, vw=Math.round(sim*W/short), vh=Math.round(sim*Hh/short);
-    let dw=Math.round(W*dpr*.9), dh=Math.round(Hh*dpr*.9); const cap=(PHONE?1150:1600)/Math.max(dw,dh);
+    const sim=LITE?96:150, vw=Math.round(sim*W/short), vh=Math.round(sim*Hh/short);
+    let dw=Math.round(W*dpr*.9), dh=Math.round(Hh*dpr*.9); const cap=(LITE?760:PHONE?1150:1600)/Math.max(dw,dh);
     if(cap<1){ dw=Math.round(dw*cap); dh=Math.round(dh*cap); }
     return {vw,vh,dw,dh};
   }
@@ -1230,7 +1254,7 @@ const Marble = (()=>{
 
   let last=performance.now(), ambT=0, dropT=0;
   function draw(){
-    const now=performance.now(), dt=Math.min(1/30,(now-last)/1000); last=now;
+    const now=performance.now(), raw=(now-last)/1000, dt=Math.min(1/30,raw); last=now;
     if(document.hidden) return;
     if(tiny){ ensureSize(); if(tiny) return; }
     const ts=now/1000;
@@ -1246,17 +1270,23 @@ const Marble = (()=>{
     run(P.vort,{uVel:vel.read,uCurl:curlF,tx:vel.tx,k:strokes.length?1.2:3.5,dt},vel.write); vel.swap();   // menos remolinos mientras se peina
     run(P.div,{u:vel.read,tx:vel.tx},divF);
     run(P.copy,{u:pres.read,k:.8},pres.write); pres.swap();
-    for(let i=0;i<(PHONE?12:20);i++){ run(P.pres,{uP:pres.read,uD:divF,tx:vel.tx},pres.write); pres.swap(); }
+    for(let i=0;i<(LITE?8:PHONE?12:20);i++){ run(P.pres,{uP:pres.read,uD:divF,tx:vel.tx},pres.write); pres.swap(); }
     run(P.grad,{uP:pres.read,uVel:vel.read,tx:vel.tx},vel.write); vel.swap();
     // viscosidad: el baño de marmolado es espeso; al peinar se pone más "quieto" pa que las líneas queden nítidas
     run(P.advect,{uVel:vel.read,uSrc:vel.read,tx:vel.tx,dt,diss:strokes.length?3.2:1.2},vel.write); vel.swap();
-    run(P.advect,{uVel:vel.read,uSrc:dye.read,tx:vel.tx,dt,diss:0},hatF);
-    run(P.advect,{uVel:vel.read,uSrc:hatF,tx:vel.tx,dt:-dt,diss:0},backF);
-    run(P.mac,{uVel:vel.read,uSrc:dye.read,uHat:hatF,uBack:backF,tx:vel.tx,stx:[1/dye.w,1/dye.h],dt},dye.write); dye.swap();
+    if(LITE){ run(P.advect,{uVel:vel.read,uSrc:dye.read,tx:vel.tx,dt,diss:0},dye.write); dye.swap(); }   // liviano: 1 pasada en vez de 3
+    else {
+      run(P.advect,{uVel:vel.read,uSrc:dye.read,tx:vel.tx,dt,diss:0},hatF);
+      run(P.advect,{uVel:vel.read,uSrc:hatF,tx:vel.tx,dt:-dt,diss:0},backF);
+      run(P.mac,{uVel:vel.read,uSrc:dye.read,uHat:hatF,uBack:backF,tx:vel.tx,stx:[1/dye.w,1/dye.h],dt},dye.write); dye.swap();
+    }
     run(P.show,{u:dye.read,t:ts},null);
+    // medidor de fluidez: si los cuadros tardan mucho en un teléfono, se pasa solo a modo liviano
+    frameAvg = frameAvg*.95 + Math.min(raw,.5)*.05;
   }
+  let frameAvg=1/60;
   return {
-    draw, reseed, comb,
+    draw, reseed, comb, relayout(){ build(true); }, get frameAvg(){ return frameAvg; },
     setPal(){ const p=getPal(), a=p.c.find(c=>lum(c)>.25&&lum(c)<.85)||'#d6336c'; document.documentElement.style.setProperty('--accent',a); reseed(); },
     ping(){ const [x,y]=randomOutside(), [u,v]=toUV(x,y); Math.random()<settings.spots*.6 ? spot(u,v) : dropNest(u,v,rnd(.02,.05)*settings.size); },
     dropAt(x,y){ const [u,v]=toUV(x,y); dropNest(u,v,rnd(.03,.07)*settings.size); },
@@ -1494,6 +1524,31 @@ renderSwatches();
 $('#sLoop').checked=settings.loop; $('#sZen').checked=settings.zen;
 $('#sLoop').addEventListener('change',e=>{ settings.loop=e.target.checked; saveSettings(); if(settings.loop){ initAudio(); startLoop(); } else stopLoop(); });
 $('#sZen').addEventListener('change',e=>{ settings.zen=e.target.checked; saveSettings(); render(); });
+
+/* modo liviano: interruptor + cambio en caliente (rehace el audio y el fluido) */
+function setLite(on, auto){
+  if(LITE===on) return;
+  LITE=on; settings.lite = auto ? 'auto' : on; if(auto) settings.liteAuto=on; saveSettings();
+  $('#sLite').checked=on;
+  Marble.relayout();
+  if(ac){
+    const wasOn=seq.on; stopLoop(); texNodes=[]; liveNodes.length=0;
+    try{ ac.close(); }catch(e){} ac=null; initAudio(); if(wasOn) startLoop();
+  }
+}
+$('#sLite').checked=LITE;
+$('#sLite').addEventListener('change',e=>setLite(e.target.checked,false));
+// vigilante: en teléfono, si el fondo anda lento o el audio se atrasa, pasa solo a modo liviano (una vez)
+{ let wdLast=null, bad=0;
+  setInterval(()=>{
+    if(LITE || !PHONE || settings.lite===false || document.hidden){ wdLast=null; return; }
+    const now=performance.now()/1000, at=ac&&seq.on ? ac.currentTime : null;
+    let slow = Marble.frameAvg > 1/22;                                     // menos de ~22 cuadros por segundo
+    if(wdLast && at!==null && wdLast[1]!==null){ const dw=now-wdLast[0], da=at-wdLast[1]; if(dw>1.5 && da/dw<.9) slow=true; }  // el audio no da abasto
+    wdLast=[now,at]; bad = slow ? bad+1 : Math.max(0,bad-1);
+    if(bad>=2){ setLite(true,true); toast('pasé a modo liviano pa que suene y se vea fluido 🌱'); }
+  },2000);
+}
 
 /* tocar el fondo: toque = gota de tinta, arrastrar = mover el líquido */
 let ptr=null;
