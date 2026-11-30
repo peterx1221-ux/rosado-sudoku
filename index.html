@@ -261,10 +261,62 @@ body.tank .tankbar{transform:translate(-50%,0)}
 .nowbar.on{transform:translate(-50%,0)}
 .nowbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowbar button{border:0;border-radius:999px;background:var(--paper);color:var(--ink);padding:7px 12px;font-size:13px;flex:none}
+/* ================= DISEÑO ADAPTABLE =================
+   --bw (tamaño del tablero) lo calcula layout() en JS midiendo la pantalla real y las zonas seguras.
+   Todo lo demás escala desde --bw. body.land = formato horizontal. */
+#safeProbe{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.app{padding:calc(8px + env(safe-area-inset-top,0px)) max(8px, env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px, env(safe-area-inset-left,0px));gap:10px}
+.drawer{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(30px + env(safe-area-inset-bottom,0px));padding-left:max(26px, calc(env(safe-area-inset-left,0px) + 18px))}
+.mcard,.card,.tcard{max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto}
+.gletter{max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.modal,.giftov{padding:calc(12px + env(safe-area-inset-top,0px)) max(12px, env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px, env(safe-area-inset-left,0px))}
+body.short .hintline{display:none}
+/* página final: escala con la libreta; si igual no cabe, se desplaza DENTRO de la libreta */
+.winpage{overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start;padding:calc(var(--bw)*.05) calc(var(--bw)*.08 + 22px) calc(var(--bw)*.05) calc(var(--bw)*.05)}
+.winpage>*:first-child{margin-top:auto}
+.winpage>*:last-child{margin-bottom:auto}
+.winpage .logo{width:clamp(40px,calc(var(--bw)*.17),76px);height:clamp(40px,calc(var(--bw)*.17),76px);margin-bottom:4px;flex:none}
+.winpage h1{font-size:clamp(20px,calc(var(--bw)*.075),32px)}
+.winpage .ded{font-size:clamp(14px,calc(var(--bw)*.045),19px);margin:calc(var(--bw)*.025) 0 calc(var(--bw)*.02)}
+.winpage .extra,.winpage .unlock{font-size:clamp(12px,calc(var(--bw)*.033),14px)}
+.winpage .song{margin:calc(var(--bw)*.025) 0 calc(var(--bw)*.03);font-size:clamp(12px,calc(var(--bw)*.034),14px)}
+.winpage .btn{padding:clamp(8px,calc(var(--bw)*.027),12px);font-size:clamp(13px,calc(var(--bw)*.036),15px);margin-top:clamp(6px,calc(var(--bw)*.02),10px);flex:none}
+.winbtns{margin-top:clamp(6px,calc(var(--bw)*.02),8px);flex:none}
+/* tapa: todo escala con la libreta */
+.cv-label{top:8%;padding:calc(var(--bw)*.035) calc(var(--bw)*.05) calc(var(--bw)*.03)}
+.cv-label .logo{width:calc(var(--bw)*.18);height:calc(var(--bw)*.18);margin:0 auto calc(var(--bw)*.015)}
+.cv-label h1{font-size:clamp(18px,calc(var(--bw)*.07),30px)}
+.cv-menu{bottom:6%;gap:calc(var(--bw)*.018)}
+.tag{padding:clamp(7px,calc(var(--bw)*.024),10px) 0;font-size:clamp(14px,calc(var(--bw)*.037),16px)}
+/* ---- formato horizontal: tablero a la izquierda, teclado 3×3 y herramientas a la derecha ---- */
+body.land .content{display:grid;grid-template-columns:var(--bw) calc(var(--bw)*.56);grid-template-rows:auto 1fr auto;grid-template-areas:"meta pad" "board pad" "board tools";column-gap:calc(var(--bw)*.06)}
+body.land .meta{grid-area:meta}
+body.land .board{grid-area:board}
+body.land .pad{grid-area:pad;width:100%;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;align-self:center}
+body.land .pad button{height:calc(var(--bw)*.56/3 - 6px);min-height:0;font-size:calc(var(--bw)*.085)}
+body.land .tools{grid-area:tools;width:100%;margin:0}
+body.land .bar{width:calc(var(--bw)*1.62 + 58px)}
+body.land .cv-label{left:30%;top:50%;transform:translate(-50%,-50%) rotate(-1.5deg)}
+body.land .cv-menu{left:auto;right:5%;width:38%;top:50%;bottom:auto;transform:translateY(-50%)}
+body.land .cv-menu .tag{width:100%}
+body.land .winpage{padding-inline:calc(var(--bw)*.12) calc(var(--bw)*.16)}
+body.land .hintline{display:none}
+body.land .tools{grid-template-columns:repeat(2,1fr);gap:2px}
+body.land .tools button{flex-direction:row;justify-content:center;gap:5px;padding:5px 0}
+body.land .tools button svg{width:18px;height:18px}
+/* página final en dos columnas: mensaje a la izquierda, canción y botones a la derecha */
+body.land .book.won>.winpage{display:grid;grid-template-columns:1.15fr 1fr;column-gap:calc(var(--bw)*.07);align-content:center;justify-items:center;grid-auto-flow:row dense;padding:8px 34px 8px 18px}
+body.land .winpage .logo{width:clamp(34px,calc(var(--bw)*.13),60px);height:clamp(34px,calc(var(--bw)*.13),60px)}
+body.land .winpage .ded{margin:4px 0}
+body.land .winpage>*{margin-top:0!important;margin-bottom:0!important}
+body.land .winpage>:nth-child(-n+6){grid-column:1}
+body.land .winpage>:nth-child(n+7){grid-column:2;width:100%}
+body.land .winpage>.btn,body.land .winpage>.winbtns{margin-top:8px!important;max-width:none}
 </style>
 </head>
 <body>
 <canvas id="marble"></canvas>
+<div id="safeProbe"></div>
 
 <div class="app" id="app">
   <header class="bar">
@@ -1786,6 +1838,38 @@ $('#btnTour').addEventListener('click',()=>{
   else setTimeout(()=>runTour(TOUR_B,'b'),350);   // con la libreta abierta, muestra la parte del tablero
 });
 if(!tourFlags.a) setTimeout(()=>runTour(TOUR_A,'a'),1100);
+
+/* ---------- diseño adaptable: mide la pantalla real y calcula el tamaño de la libreta ---------- */
+function layout(){
+  const vv=window.visualViewport, W=Math.round(vv?vv.width:innerWidth), H=Math.round(vv?vv.height:innerHeight);
+  if(W<50 || H<50) return;
+  const ps=getComputedStyle($('#safeProbe')), sa={t:parseFloat(ps.paddingTop)||0, r:parseFloat(ps.paddingRight)||0, b:parseFloat(ps.paddingBottom)||0, l:parseFloat(ps.paddingLeft)||0};
+  const freeW = W - sa.l - sa.r - 16, freeH = H - sa.t - sa.b - 16;
+  const barH = ($('.bar').offsetHeight||44) + 10, bookPadX = 58, bookPadY = 26, metaH = 26;
+  // horizontal: cuando sobra ancho y falta alto (teléfono acostado, tablet horizontal baja)
+  const land = W > H*1.15 && H < 700;
+  let bw;
+  if(land){
+    bw = Math.min(freeH - barH - bookPadY - metaH, (freeW - bookPadX)/1.62, 560);
+  } else {
+    const hint = 20, padGap = 12, toolsH = 58;
+    // tablero + teclado (bw/7.2) + herramientas + barra + márgenes deben caber en el alto
+    const byH = (freeH - barH - bookPadY - metaH - padGap - toolsH - hint) / (1 + 1/7.2);
+    bw = Math.min(freeW - bookPadX, byH, 470);
+  }
+  bw = Math.max(190, Math.floor(bw));
+  document.documentElement.style.setProperty('--bw', bw+'px');
+  document.body.classList.toggle('land', land);
+  document.body.classList.toggle('short', !land && freeH < 640);
+  if(typeof placeTour==='function') requestAnimationFrame(placeTour);
+}
+let layT=null;
+const relayout=()=>{ clearTimeout(layT); layT=setTimeout(()=>{ layout(); paintCover(); },120); };
+addEventListener('resize',relayout);
+addEventListener('orientationchange',()=>setTimeout(relayout,250));
+if(window.visualViewport) visualViewport.addEventListener('resize',relayout);
+document.addEventListener('fullscreenchange',relayout);
+layout();
 
 /* arranque */
 if(G && G.sol){
