@@ -637,9 +637,10 @@ const SCALES = [
 const MOODS = {
   m: {name:'de mañana',    bpm:[70,88], root:[52,59], tim:['bell','kalimba','marimba','pluck','glass','felt'], tex:['wind','none','rain','wind'], rev:[2.6,4]},
   t: {name:'de tarde',     bpm:[64,84], root:[50,57], tim:['bell','glass','kalimba','felt','pluck','marimba','breath'], tex:['wind','rain','drone','none'], rev:[3,5]},
-  n: {name:'de noche',     bpm:[60,76], root:[48,55], tim:['glass','felt','breath','bell','kalimba','pluck'], tex:['drone','wind','rain','drone'], rev:[3.8,5.6]},
-  d: {name:'de madrugada', bpm:[54,66], root:[47,53], tim:['glass','felt','breath','bell'], tex:['drone','rain','drone','wind'], rev:[4.5,6.5]},
+  n: {name:'de noche',     bpm:[60,76], root:[49,56], tim:['glass','felt','breath','bell','kalimba','pluck'], tex:['drone','wind','rain','drone'], rev:[3.8,5.6]},
+  d: {name:'de madrugada', bpm:[54,66], root:[50,55], tim:['glass','felt','breath','bell'], tex:['drone','rain','drone','wind'], rev:[4.5,6.5]},
 };
+const PHONE = matchMedia('(pointer:coarse)').matches;   // teléfono/tablet (parlante chico)
 const moodNow = (h=new Date().getHours()) => h>=6&&h<12 ? 'm' : h>=12&&h<19 ? 't' : h>=19 ? 'n' : 'd';
 const CHORD = {m:[0,3,7,14], M:[0,4,7,14], '5':[0,7,12,19], s:[0,5,7,12]};
 const PROGS = {
@@ -742,10 +743,10 @@ function initAudio(){
   master=ac.createGain(); master.gain.value=settings.vol;
   const comp=ac.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=2.5; comp.knee.value=12;
   const lpMaster=ac.createBiquadFilter(); lpMaster.type='lowpass'; lpMaster.frequency.value=9000;
-  // en teléfonos, los parlantes chiquitos se saturan con graves profundos: los bajamos un poco
-  const phone = matchMedia('(pointer:coarse)').matches;
-  const lowCut=ac.createBiquadFilter(); lowCut.type='highpass'; lowCut.frequency.value = phone ? 85 : 30; lowCut.Q.value=.6;
-  const lowShelf=ac.createBiquadFilter(); lowShelf.type='lowshelf'; lowShelf.frequency.value=180; lowShelf.gain.value = phone ? -5 : 0;
+  // en teléfonos: solo se quita lo que el parlante no puede sonar (subgraves) y se baja apenas el grave;
+  // el bajo y el drone suman armónicos pa que igual se escuchen (ver bass() y startTexture())
+  const lowCut=ac.createBiquadFilter(); lowCut.type='highpass'; lowCut.frequency.value = PHONE ? 55 : 28; lowCut.Q.value=.6;
+  const lowShelf=ac.createBiquadFilter(); lowShelf.type='lowshelf'; lowShelf.frequency.value=160; lowShelf.gain.value = PHONE ? -2 : 0;
   // limitador final para que nunca "reviente"
   const limiter=ac.createDynamicsCompressor(); limiter.threshold.value=-4; limiter.knee.value=0; limiter.ratio.value=20; limiter.attack.value=.002; limiter.release.value=.15;
   master.connect(lpMaster); lpMaster.connect(lowCut); lowCut.connect(lowShelf); lowShelf.connect(comp); comp.connect(limiter); limiter.connect(ac.destination);
@@ -781,8 +782,8 @@ function voice(kind,freq,t,vel,pan=0,detune=0){
     case 'kalimba': part('sine',freq,vel,.002,1.2); part('sine',freq*5.4,vel*.1,.001,.1); part('triangle',freq*2,vel*.04,.002,.3); break;
     case 'marimba': part('sine',freq,vel*1.05,.003,.8); part('sine',freq*3.99,vel*.12,.002,.08); part('triangle',freq*2,vel*.05,.003,.25); break;
     case 'felt': {
-      const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=Math.min(1600,freq*3); f.connect(g);
-      [['triangle',1,vel],['sine',2,vel*.18]].forEach(([ty,m,a])=>{ const o=osc(ty,freq*m,t,t+2,detune), og=ac.createGain(); env(og.gain,t,.008,a,1.5); o.connect(og); og.connect(f); });
+      const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=Math.min(2400,freq*4); f.connect(g);
+      [['triangle',1,vel*1.25],['sine',2,vel*.25]].forEach(([ty,m,a])=>{ const o=osc(ty,freq*m,t,t+2,detune), og=ac.createGain(); env(og.gain,t,.008,a,1.5); o.connect(og); og.connect(f); });
       break; }
     case 'pluck': {
       const o=osc('triangle',freq,t,t+1.2,detune), o2=osc('sawtooth',freq,t,t+1.2,detune+5), f=ac.createBiquadFilter(), og=ac.createGain(), m=ac.createGain();
@@ -791,7 +792,7 @@ function voice(kind,freq,t,vel,pan=0,detune=0){
     case 'breath': {
       const s=ac.createBufferSource(); s.buffer=noise2; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=18;
       const ng=ac.createGain(); env(ng.gain,t,.06,vel*1.6,1.4); s.connect(f); f.connect(ng); ng.connect(g); s.start(t,Math.random()*1.5); s.stop(t+1.8);
-      part('sine',freq,vel*.55,.05,1.5); break; }
+      part('sine',freq,vel*.85,.05,1.5); part('sine',freq*2,vel*.12,.05,.9); break; }
   }
 }
 function curTimbre(i){ return curSong.timbres[i<0?0:BI[i]%3]; }
@@ -803,7 +804,13 @@ function bonk(){
   [110,116].forEach(fr=>{ const o=osc('triangle',fr,t,t+.4); o.frequency.exponentialRampToValueAtTime(fr*.7,t+.3); o.connect(f); });
   env(g.gain,t,.005,.4,.3);
 }
-function bass(f,t,amp,dec){ const g=ac.createGain(); out(g,0,false); const o=osc('sine',f,t,t+dec+.3), o2=osc('triangle',f*2,t,t+dec*.6), g2=ac.createGain(); g2.gain.value=.1; o.connect(g); o2.connect(g2); g2.connect(g); env(g.gain,t,.02,amp,dec); }
+function bass(f,t,amp,dec){
+  const g=ac.createGain(); out(g,0,false);
+  const o=osc('sine',f,t,t+dec+.3), o2=osc('triangle',f*2,t,t+dec*.6), g2=ac.createGain(); g2.gain.value = PHONE ? .38 : .1;
+  o.connect(g); o2.connect(g2); g2.connect(g);
+  if(PHONE){ const o3=osc('sine',f*3,t,t+dec*.5), g3=ac.createGain(); g3.gain.value=.16; o3.connect(g3); g3.connect(g); }  // armónicos: el oído "rellena" la nota grave
+  env(g.gain,t,.02,amp,dec);
+}
 function pad(kind,chord,t,dur){
   const g=ac.createGain(); out(g,0,false); let peak=.02, att=.9;
   if(kind==='warm'){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=850; f.connect(g); chord.forEach(fr=>[-7,7].forEach(dt=>osc('sawtooth',fr,t,t+dur+2.5,dt).connect(f))); peak=.018; }
@@ -828,7 +835,8 @@ function startTexture(S){
     const l=osc('sine',.05,t,t+36000), lg=ac.createGain(); lg.gain.value=350; l.connect(lg); lg.connect(f.frequency);
     s.connect(f); f.connect(g); s.start(t); g.gain.exponentialRampToValueAtTime(.035,t+4); texNodes=[s,l,g];
   } else if(S.tex==='drone'){
-    const o1=osc('sine',S.droneF,t,t+36000), o2=osc('sine',S.droneF*1.5,t,t+36000,3), o3=osc('triangle',S.droneF*2,t,t+36000,-4), g3=ac.createGain(); g3.gain.value=.25;
+    const df = PHONE ? S.droneF*2 : S.droneF;   // en teléfono, una octava arriba pa que el parlante lo pueda sonar
+    const o1=osc('sine',df,t,t+36000), o2=osc('sine',df*1.5,t,t+36000,3), o3=osc('triangle',df*2,t,t+36000,-4), g3=ac.createGain(); g3.gain.value=.25;
     o1.connect(g); o2.connect(g); o3.connect(g3); g3.connect(g); g.gain.exponentialRampToValueAtTime(.03,t+5); texNodes=[o1,o2,o3,g];
   } else texNodes=[g];
 }
@@ -847,7 +855,14 @@ function seqData(){
 }
 function startLoop(){ if(!ac || seq.on) return; seq.on=true; seq.step=seq.step-seq.step%9; seq.next=ac.currentTime+.1; seq.timer=setInterval(schedule,25); startTexture(seqSong()); updLoopBtn(); }
 function stopLoop(){ seq.on=false; clearInterval(seq.timer); visQ.length=0; if(headCell>=0) cells[headCell].classList.remove('head'); headCell=-1; stopTexture(); updLoopBtn(); }
-function schedule(){ while(seq.next < ac.currentTime+.12){ playStep(seq.step, seq.next); seq.next+=stepDur(); seq.step=(seq.step+1)%81; } }
+function schedule(){
+  if(ac.state!=='running') ac.resume().catch(()=>{});          // si el sistema pausó el audio, lo retoma
+  if(seq.next < ac.currentTime-1) seq.next = ac.currentTime+.05; // si el teléfono se atrasó mucho, no intenta "ponerse al día"
+  while(seq.next < ac.currentTime+(PHONE?.4:.12)){   // en teléfono agenda con más anticipación
+    try{ playStep(seq.step, seq.next); }catch(e){ console.warn('nota saltada', e); }   // una nota con error nunca detiene la canción
+    seq.next+=stepDur(); seq.step=(seq.step+1)%81;
+  }
+}
 function playStep(s,t){
   const D=seqData(); if(!D) return; const S=D.song;
   const r=RI[s], c=CI[s], v=D.vals[s], up=D.full?1:D.up, row=S.rows[r];
@@ -862,7 +877,7 @@ function playStep(s,t){
   if(v){
     const wrong = D.sol && v!==D.sol[s] && !settings.zen;
     const acc = c%3===0 ? 1 : .82;     // acento en cada pulso
-    voice(S.timbres[BI[s]%3], S.notes[v-1], t, (D.puz && D.puz[s] ? .3 : .48)*acc, (c-4)/6, wrong?40:0);
+    voice(S.timbres[BI[s]%3], S.notes[v-1], t, (D.puz && D.puz[s] ? .36 : .52)*acc, (c-4)/6, wrong?40:0);
     if(D.visual) visQ.push({t, i:s});
   }
 }
@@ -1130,7 +1145,7 @@ const Marble = (()=>{
   function sizes(){
     const dpr=Math.min(devicePixelRatio||1,2), W=Math.max(2,innerWidth||0), Hh=Math.max(2,innerHeight||0), short=Math.min(W,Hh);
     const sim=150, vw=Math.round(sim*W/short), vh=Math.round(sim*Hh/short);
-    let dw=Math.round(W*dpr*.9), dh=Math.round(Hh*dpr*.9); const cap=1600/Math.max(dw,dh);
+    let dw=Math.round(W*dpr*.9), dh=Math.round(Hh*dpr*.9); const cap=(PHONE?1150:1600)/Math.max(dw,dh);
     if(cap<1){ dw=Math.round(dw*cap); dh=Math.round(dh*cap); }
     return {vw,vh,dw,dh};
   }
@@ -1231,7 +1246,7 @@ const Marble = (()=>{
     run(P.vort,{uVel:vel.read,uCurl:curlF,tx:vel.tx,k:strokes.length?1.2:3.5,dt},vel.write); vel.swap();   // menos remolinos mientras se peina
     run(P.div,{u:vel.read,tx:vel.tx},divF);
     run(P.copy,{u:pres.read,k:.8},pres.write); pres.swap();
-    for(let i=0;i<20;i++){ run(P.pres,{uP:pres.read,uD:divF,tx:vel.tx},pres.write); pres.swap(); }
+    for(let i=0;i<(PHONE?12:20);i++){ run(P.pres,{uP:pres.read,uD:divF,tx:vel.tx},pres.write); pres.swap(); }
     run(P.grad,{uP:pres.read,uVel:vel.read,tx:vel.tx},vel.write); vel.swap();
     // viscosidad: el baño de marmolado es espeso; al peinar se pone más "quieto" pa que las líneas queden nítidas
     run(P.advect,{uVel:vel.read,uSrc:vel.read,tx:vel.tx,dt,diss:strokes.length?3.2:1.2},vel.write); vel.swap();
