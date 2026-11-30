@@ -176,6 +176,38 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s;z-index:19}
 .scrim.on{opacity:1;pointer-events:auto}
 
+/* regalito de cumpleaños */
+.gift{position:absolute;top:3%;right:6%;z-index:3;border:0;background:var(--paper) var(--noise);padding:8px 12px 7px;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.35);transform:rotate(4deg);display:flex;flex-direction:column;align-items:center;gap:1px;max-width:62%}
+.gift b{font-weight:600;font-size:13px}
+.gift small{font-size:11px;opacity:.65}
+.gift.ready{animation:giftpulse 1.6s ease-in-out infinite;background:var(--accent);color:#fff}
+.gift.ready small{opacity:.9}
+@keyframes giftpulse{0%,100%{transform:rotate(4deg) scale(1)}50%{transform:rotate(-2deg) scale(1.08)}}
+.gift.nope{animation:shake .4s}
+.giftov{position:fixed;inset:0;z-index:42;display:none;place-items:center;background:rgba(18,14,22,.55);padding:20px}
+.giftov.on{display:grid}
+.gbox{position:relative;width:180px;height:170px;cursor:pointer;animation:giftpulse 1.6s ease-in-out infinite}
+.gbody{position:absolute;left:10px;right:10px;bottom:0;height:120px;border-radius:4px;background:radial-gradient(circle at 25% 30%,#f7d23e 0 12%,transparent 13%),radial-gradient(circle at 70% 65%,#151217 0 9%,transparent 10%),radial-gradient(ellipse at 20% 85%,#4cb8e6 0 26%,transparent 27%),linear-gradient(135deg,#ee5a9b,#ff9cc8);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.glid{position:absolute;left:0;right:0;top:28px;height:34px;border-radius:4px;background:linear-gradient(135deg,#d6336c,#ee5a9b);z-index:2;transition:transform .9s cubic-bezier(.3,1.4,.5,1),opacity .9s}
+.gribbon{position:absolute;background:var(--paper);z-index:3;transition:transform .7s,opacity .7s}
+.gribbon.v{left:50%;width:18px;margin-left:-9px;top:28px;bottom:0}
+.gribbon.h{top:80px;height:16px;left:10px;right:10px}
+.gbow{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:44px;z-index:4;transition:transform .8s,opacity .8s}
+.ghint{position:absolute;left:0;right:0;bottom:-34px;text-align:center;color:#fff;font-style:italic;margin:0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.gbox.open{animation:none;pointer-events:none}
+.gbox.open .glid{transform:translateY(-120px) rotate(-25deg);opacity:0}
+.gbox.open .gbow{transform:translate(-50%,-160px) rotate(40deg);opacity:0}
+.gbox.open .gribbon{transform:scale(1.4);opacity:0}
+.gbox.open .ghint{opacity:0}
+.gbox.gone{display:none}
+.gletter{display:none;position:relative;width:min(90vw,380px);max-height:86vh;overflow:auto;background:var(--paper) var(--noise);border-radius:4px 14px 14px 4px;padding:24px 24px 18px 32px;box-shadow:0 30px 70px rgba(0,0,0,.5);text-align:center;transform:rotate(-1deg);animation:letterin .8s cubic-bezier(.3,1.3,.5,1)}
+.gletter.on{display:block}
+.gletter::before{content:'';position:absolute;left:0;top:0;bottom:0;width:12px;background:#151217;border-radius:4px 0 0 4px}
+.gletter .logo{width:64px;height:64px;margin:0 auto 6px}
+.gletter h1{font-style:italic;font-weight:600;font-size:30px;margin:0 0 10px}
+.gtext{white-space:pre-line;text-align:left;font-size:16px;line-height:1.5;margin:0 0 14px}
+.gbonus{font-size:13px;opacity:.75;margin:0 0 6px}
+@keyframes letterin{from{transform:translateY(60px) rotate(4deg);opacity:0}to{transform:rotate(-1deg);opacity:1}}
 .isteps{text-align:left;font-size:14px;line-height:1.45;margin:4px 0 12px;padding-left:22px}
 .isteps:empty{display:none}
 /* modo tanque: la libreta se guarda y queda solo la tinta */
@@ -278,6 +310,7 @@ body.tank .tankbar{transform:translate(-50%,0)}
       <div class="cv-front">
         <canvas id="coverCv"></canvas>
         <div class="cv-label"><span class="logo"></span><h1 class="nm"></h1><div class="sub">sudoku musical</div><div class="tagline" id="tagline"></div></div>
+        <button class="gift" id="giftTag" style="display:none"><b id="giftTitle">🎁 no abrir hasta el 5 de enero</b><small id="giftSub"></small></button>
         <div class="cv-menu">
           <button class="tag main" id="btnContinue" style="display:none">Continuar</button>
           <button class="tag" data-diff="facil">Fácil</button>
@@ -305,6 +338,17 @@ body.tank .tankbar{transform:translate(-50%,0)}
   </div>
 </div>
 <div class="note" id="note"><span class="logo"></span><p id="noteTxt"></p><small>(toca pa cerrar)</small></div>
+<div class="giftov" id="giftOv">
+  <div class="gbox" id="gBox"><div class="glid"></div><div class="gbody"></div><div class="gribbon v"></div><div class="gribbon h"></div><div class="gbow">🎀</div><p class="ghint">tócalo</p></div>
+  <div class="gletter" id="gLetter">
+    <span class="logo"></span>
+    <h1>Feliz cumple</h1>
+    <p class="gtext" id="gText"></p>
+    <p class="gbonus">🎨 Regalo extra: todas las tintas y todos los peines desbloqueados.</p>
+    <button class="btn" id="gPlay">Abrir mi libreta de cumple</button>
+    <button class="btn alt" id="gClose">Cerrar</button>
+  </div>
+</div>
 <div class="modal" id="installModal">
   <div class="mcard">
     <div class="big">📲</div>
@@ -362,6 +406,7 @@ body.tank .tankbar{transform:translate(-50%,0)}
   <button class="btn" id="btnInstall">Agregar a mi pantalla de inicio</button>
   <button class="btn alt" id="btnFull2">Pantalla completa</button>
   <button class="btn alt" id="btnTour">Ver el recorrido de nuevo</button>
+  <button class="btn alt" id="btnLetter" style="display:none">Releer la carta del cumple 🎁</button>
   <button class="btn" id="btnNew">Nueva partida</button>
   <p class="foot">Cada número es una nota. El tablero se toca solito, casilla por casilla y fila por fila: mientras más lo llenas, más canción hay. Cada partida trae una canción distinta.</p>
 </aside>
@@ -370,6 +415,18 @@ body.tank .tankbar{transform:translate(-50%,0)}
 /* ================= PERSONALIZA AQUÍ ================= */
 const NOMBRE = "Rosado Venganza";
 const DEDICATORIA = "Gran victoria para la mejor encuadernadora del mundo mundial ✦";
+/* --- regalito de cumpleaños --- */
+const REGALO_ACTIVO = false;               // false = todo lo del regalo queda oculto (ni etiqueta, ni caja, ni carta)
+const CUMPLE_FECHA = '2027-01-05';         // desde este día (00:00) se puede abrir
+const MOSTRAR_CUENTA_REGRESIVA = true;     // false = la etiqueta no aparece antes del día
+// ✏️ ESCRIBE AQUÍ TU CARTA (los saltos de línea se respetan)
+const CARTA = `Feliz cumple,,,, 🎂
+
+Esta libreta la hice pa ti, con sus tintas, sus canciones que nunca se repiten y uno que otro chiste que vas a reconocer.
+
+Que este año vengan muchas libretas, la tesis entregada (y aprobada) y harto domingo del señor.
+
+— Pedro`;
 /* ==================================================== */
 
 /* logo vectorizado (calcado) desde la imagen original */
@@ -482,7 +539,7 @@ const saveProgress = () => store('rv-progress', PROGRESS);
 const INK_START = ['#d6246e','#f48fb1','#f7c518','#1fb5b5','#33b5e5','#6f3cb4','#17141a','#f4efe6'];
 const INK_ORDER = ['#f2654a','#1e9e6a','#b79ce6','#d7263d','#f2e24b','#1d5fc4','#f7c6d9','#f28c28',
                    '#7fd6b4','#c98b2b','#2b3a9e','#7a2856','#c9a24a','#6b7a2e','#6b4a33','#4a5560'];
-const inkAt = h => INK_START.includes(h) ? 0 : Math.floor(INK_ORDER.indexOf(h)/2)+1;
+const inkAt = h => (PROGRESS.giftAll || INK_START.includes(h)) ? 0 : Math.floor(INK_ORDER.indexOf(h)/2)+1;
 const COMBS = [
   {id:'recto',   name:'Recto',   at:0},
   {id:'fino',    name:'Fino',    at:1},
@@ -594,12 +651,50 @@ const PROGS = {
   insen:[[[0,'5'],[10,'5'],[5,'5'],[0,'5']],[[0,'s'],[5,'5'],[10,'5'],[0,'s']],[[0,'s'],[0,'5'],[10,'5'],[5,'5']]],
   hira: [[[0,'m'],[8,'M'],[0,'m'],[7,'5']],[[8,'M'],[7,'5'],[0,'m'],[0,'m']],[[0,'m'],[7,'5'],[8,'M'],[7,'5']]],
 };
-const NAME_A = ['Marea','Tinta','Bruma','Papel','Agua','Luz','Hilo','Nube','Musgo','Lluvia','Polvo','Tarde','Pétalo','Eco','Vidrio','Cometa','Seda','Noche',
-  'Vendetta','Velita','Libreta','Cianotipia','Gallinita','Lomo cosido','Papel ahuesado','Nimbostrato','Placa alba','Siesta','Pijamada','Loke',
-  'Ramo de porotos','Júpiter','Termofusión','Hiperfoco','Plinto','Planta compañera'];
-const NAME_B = ['lenta','rosa','de abril','dormida','lejana','de vidrio','quieta','de octubre','suave','azul','tibia','sin prisa','de mar','olvidada','de domingo','en calma','marmolada','que vuelve',
-  'de patio','de cerro alegre','sin show','callaita','de las 7am','en pausa activa','cosida a mano','de cuarzo','(pero no tanta)','sin reels','de enero','a la biblioteca',
-  'del mundo mundial','de domingo del señor','si dios quiere','en mercado puerto','de mini pedros'];
+/* nombres de canciones: sustantivo + algo que lo describe, concordando el género
+   (f = femenino, m = masculino). Los "complementos" sirven pa los dos géneros. */
+const NAME_NOUN = [
+  ['Marea','f'],['Tinta','f'],['Bruma','f'],['Agua','f'],['Luz','f'],['Nube','f'],['Lluvia','f'],['Tarde','f'],['Seda','f'],['Noche','f'],
+  ['Ola','f'],['Hoja','f'],['Vela','f'],
+  ['Papel','m'],['Hilo','m'],['Musgo','m'],['Pétalo','m'],['Eco','m'],['Vidrio','m'],['Mar','m'],['Domingo','m'],['Cuaderno','m'],['Pulso','m'],
+];
+const NAME_ADJ = [   // [femenino, masculino]
+  ['lenta','lento'],['dormida','dormido'],['lejana','lejano'],['quieta','quieto'],['tibia','tibio'],['olvidada','olvidado'],
+  ['suave','suave'],['azul','azul'],['rosa','rosa'],['marmolada','marmolado'],['callada','callado'],
+];
+const NAME_COMP = ['de abril','de octubre','de enero','sin prisa','de mar','de domingo','en calma','que vuelve','de vidrio','de papel','a medianoche','sin apuro'];
+/* títulos escritos a mano (salen 1 de cada 5 más o menos).
+   Segundo valor: en qué momento del día pueden salir ('' = siempre; m/t/n/d como en MOODS). */
+const NAME_FULL = [
+  ['Domingo del señor','t'], ['Pausa activa',''], ['No te creo, pero confío',''], ['Notecansestodavía',''],
+  ['Ramo de porotos',''], ['Me estoy convirtiendo en papel',''], ['Mi segundo nombre es paz',''], ['Lo weno viene de a poco',''],
+  ['Una libreta menos',''], ['Planta compañera',''], ['Veinte velitas','n'], ['Cerro Alegre',''],
+  ['Mercado Puerto, 9:30','m'], ['Pijamada','n'], ['Casada con la tesis',''], ['Mini libreta, mini dibujos',''],
+  ['Una gallinita y una vaca',''], ['¿Habrá otra encuadernadora en Júpiter?',''], ['Para cada loke hay un loke',''],
+  ['Pulgas en tus sueños','d'], ['Pausa activa a las 3','d'], ['Vocecita de sueño','d'], ['Tesis de madrugada','d'],
+  ['Cafecito y libretas','m'], ['Siesta innecesaria','t'], ['Velita encendida','n'],
+];
+/* "versiones" entre paréntesis, como en los discos (salen poquito) */
+const NAME_SUB = ['(pero no tanta)','(versión tesis)','(domingo del señor)','(en pausa activa)','(sin reels)','(cosida a mano)','(versión de madrugada)'];
+const FULL_CHANCE = .2, SUB_CHANCE = .07;
+
+function songName(seed, mood='t'){
+  const r=rng((seed ^ 0x5bd1e995)>>>0);            // azar propio, no cambia cómo suena la canción
+  if(r()<FULL_CHANCE){ const ok=NAME_FULL.filter(([,m])=>!m || m.includes(mood)); if(ok.length) return pick(r,ok)[0]; }
+  const base = genericName(r);
+  if(r()<SUB_CHANCE){ const subs=NAME_SUB.filter(s=>mood==='d' || !s.includes('madrugada')); return base+' '+pick(r,subs); }
+  return base;
+}
+function genericName(r){
+  const [noun,gen]=pick(r,NAME_NOUN);
+  for(let k=0;k<6;k++){
+    const useAdj = r()<.55;
+    const tail = useAdj ? pick(r,NAME_ADJ)[gen==='f'?0:1] : pick(r,NAME_COMP);
+    if(tail.toLowerCase().includes(noun.toLowerCase()) || ('de '+noun.toLowerCase())===tail) continue;  // nada de "Vidrio de vidrio"
+    return noun+' '+tail;
+  }
+  return noun+' en calma';
+}
 const TIMBRES = ['bell','glass','kalimba','felt','pluck','marimba','breath'];
 function makeSong(seed, mood='t'){
   const M=MOODS[mood]||MOODS.t, r=rng(seed), pool=SCALES.filter(s=>s.m.includes(mood));
@@ -609,7 +704,7 @@ function makeSong(seed, mood='t'){
   const rows=Array.from({length:9},(_,ri)=>{ const [deg,q]= ri===8 ? prog[0] : prog[ri%4];
     return {bass:mtof(root-12+deg), chord:(CHORD[q]||CHORD.M).map(x=>mtof(root+deg+x))}; });
   return {
-    seed, mood, name: pick(r,NAME_A)+' '+pick(r,NAME_B), notes, rows,
+    seed, mood, name: (r(), r(), songName(seed, mood)), notes, rows,   // los dos r() mantienen igual el resto de la canción
     timbres: shuffleR(r,M.tim).slice(0,3),
     bpm: M.bpm[0]+Math.floor(r()*(M.bpm[1]-M.bpm[0]+1)),   // pulsos; cada pulso = 3 casillas
     bass: pick(r,['long','long','pulse','sub']), perc: pick(r,['shaker','tick','brush','none']),
@@ -625,13 +720,35 @@ let curSong = makeSong(newSeed(), moodNow());
 let ac=null, master, revSend, rev, dlySend, dly, fbG, noiseBuf, noise2;
 function impulse(sec){ const len=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(2,len,ac.sampleRate);
   for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); } return b; }
+/* iPhones con iOS antiguo (sin audioSession): tocar un audio HTML silencioso en loop pasa
+   el teléfono a modo "reproducción" y así el sonido no se corta con el switch de silencio */
+function unlockIOS(){
+  if(navigator.audioSession || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+  try{
+    const sr=8000, n=sr/2, buf=new ArrayBuffer(44+n*2), v=new DataView(buf), w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+    w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+    const a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))); a.loop=true; a.setAttribute('playsinline',''); a.play().catch(()=>{});
+  }catch(e){}
+}
 function initAudio(){
   if(ac){ ac.resume(); return; }
-  ac = new (window.AudioContext||window.webkitAudioContext)();
+  // iPhone: que suene aunque el teléfono esté en silencio (como una app de música)
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  // 'playback' le pide al teléfono un búfer más holgado: menos crujidos en Android de gama media
+  const AC=window.AudioContext||window.webkitAudioContext;
+  try{ ac = new AC({latencyHint:'playback'}); }catch(e){ ac = new AC(); }
+  unlockIOS();
   master=ac.createGain(); master.gain.value=settings.vol;
   const comp=ac.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=2.5; comp.knee.value=12;
   const lpMaster=ac.createBiquadFilter(); lpMaster.type='lowpass'; lpMaster.frequency.value=9000;
-  master.connect(lpMaster); lpMaster.connect(comp); comp.connect(ac.destination);
+  // en teléfonos, los parlantes chiquitos se saturan con graves profundos: los bajamos un poco
+  const phone = matchMedia('(pointer:coarse)').matches;
+  const lowCut=ac.createBiquadFilter(); lowCut.type='highpass'; lowCut.frequency.value = phone ? 85 : 30; lowCut.Q.value=.6;
+  const lowShelf=ac.createBiquadFilter(); lowShelf.type='lowshelf'; lowShelf.frequency.value=180; lowShelf.gain.value = phone ? -5 : 0;
+  // limitador final para que nunca "reviente"
+  const limiter=ac.createDynamicsCompressor(); limiter.threshold.value=-4; limiter.knee.value=0; limiter.ratio.value=20; limiter.attack.value=.002; limiter.release.value=.15;
+  master.connect(lpMaster); lpMaster.connect(lowCut); lowCut.connect(lowShelf); lowShelf.connect(comp); comp.connect(limiter); limiter.connect(ac.destination);
   rev=ac.createConvolver(); revSend=ac.createGain(); revSend.gain.value=.36; revSend.connect(rev); rev.connect(master);
   dly=ac.createDelay(3); fbG=ac.createGain(); const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2000;
   dlySend=ac.createGain(); dlySend.connect(dly); dly.connect(lp); lp.connect(fbG); fbG.connect(dly); lp.connect(master); lp.connect(revSend);
@@ -762,9 +879,21 @@ const ICON_ON='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" wi
 const ICON_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 function updLoopBtn(){ $('#btnLoop').innerHTML = seq.on ? ICON_ON : ICON_OFF; $('#sLoop').checked = settings.loop; }
 
+/* títulos para momentos especiales: cada uno sale una sola vez */
+function specialTitle(){
+  const sp = PROGRESS.sp || (PROGRESS.sp={}), d=new Date(), h=d.getHours(), y=d.getFullYear();
+  let t=null;
+  if(d.getMonth()===0 && d.getDate()===5 && !sp['cumple'+y]){ sp['cumple'+y]=1; t='Cumple de enero'; }
+  else if(!sp.primera){ sp.primera=1; t='La primera'; }
+  else if(PROGRESS.libretas===9 && !sp.diez){ sp.diez=1; t='Diez libretas'; }
+  else if(h>=3 && h<6 && !sp.desvelo){ sp.desvelo=1; t='¿Qué hací despierta?'; }
+  if(t) saveProgress();
+  return t;
+}
 function setSong(seed, announce, mood){
   mood = mood || (G && G.mood) || moodNow();
-  curSong=makeSong(seed, mood); if(G){ G.songSeed=seed; G.mood=mood; save(); }
+  curSong=makeSong(seed, mood);
+  if(G){ if(G.songSeed!==seed) G.title=null; if(G.title) curSong.name=G.title; G.songSeed=seed; G.mood=mood; save(); }
   if(!plNow) applyFx(curSong);
   $('#songName').textContent=curSong.name+' · '+MOODS[mood].name; $('#winSong').textContent=curSong.name;
   if(announce) toast('♪ '+curSong.name);
@@ -826,6 +955,7 @@ function newGame(diff){
   G={diff, puz, sol, val:puz.slice(), notes:Array(81).fill(0), hinted:Array(81).fill(0), time:0, mistakes:0, done:false, completed:{}, songSeed:newSeed(), mood:moodNow()};
   for(const [k,list] of units()) if(list.every(c=>G.val[c]===G.sol[c])) G.completed[k]=1;
   history=[]; sel=-1; notesMode=false; seq.step=0;
+  G.title=specialTitle();
   setSong(G.songSeed, !!ac, G.mood);
   save(); render();
 }
@@ -1053,18 +1183,19 @@ const Marble = (()=>{
   }
   function comb(type='recto'){
     const t=performance.now()/1000;
-    if(type==='recto')  tines(6, ()=>0);
-    if(type==='fino')   tines(12, ()=>0, .00025, 1.8);
-    if(type==='zigzag') tines(5, s=>{ const z=(s*7)%1; return .05*(z<.5?z*4-1:3-z*4); }, .0005, 2);
-    if(type==='ola')    tines(5, (s,k)=>.06*Math.sin(s*Math.PI*5+k), .0006, 2);
+    // (n° de púas, forma, grosor de la púa, segundos que tarda en cruzar)
+    if(type==='recto')  tines(6, ()=>0, .0003, 3);
+    if(type==='fino')   tines(12, ()=>0, .00016, 3.4);
+    if(type==='zigzag') tines(5, s=>{ const z=(s*7)%1; return .05*(z<.5?z*4-1:3-z*4); }, .0003, 3.6);
+    if(type==='ola')    tines(5, (s,k)=>.06*Math.sin(s*Math.PI*5+k), .00035, 3.6);
     if(type==='espiral'){
       const pts=line(160,s=>{ const th=s*Math.PI*7, R=.03+.55*s; return [.5+R*Math.cos(th)/asp, .5+R*Math.sin(th)]; });
-      strokes.push({pts,t0:t,dur:4.2,r:.0012});
+      strokes.push({pts,t0:t,dur:7,r:.0006});
     }
     if(type==='corazon'){
       const heart=(cx,cy,sc,t0)=>{ const pts=line(120,s=>{ const a=s*Math.PI*2;
         const x=16*Math.pow(Math.sin(a),3), y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
-        return [cx+x*sc/asp, cy+y*sc]; }); strokes.push({pts,t0,dur:3,r:.0009}); };
+        return [cx+x*sc/asp, cy+y*sc]; }); strokes.push({pts,t0,dur:5,r:.0005}); };
       heart(.5,.52,.022,t); heart(.5,.52,.014,t+.4);
     }
   }
@@ -1094,15 +1225,16 @@ const Marble = (()=>{
     for(let i=strokes.length-1;i>=0;i--){ const s=strokes[i], k=(ts-s.t0)/s.dur;
       if(k>1){ strokes.splice(i,1); continue; } if(k<0) continue;
       const n=s.pts.length-1, f=k*n, j=Math.min(n-1,Math.floor(f)), q=f-j, a=s.pts[j], b=s.pts[j+1];
-      const x=a[0]+(b[0]-a[0])*q, y=a[1]+(b[1]-a[1])*q, env=1.5*Math.sin(Math.PI*k), per=n/s.dur;
+      const x=a[0]+(b[0]-a[0])*q, y=a[1]+(b[1]-a[1])*q, env=.6*Math.pow(Math.sin(Math.PI*k),.5), per=n/s.dur;
       force(x,y,(b[0]-a[0])*per*vel.w*env,(b[1]-a[1])*per*vel.h*env,s.r); }
     run(P.curl,{u:vel.read,tx:vel.tx},curlF);
-    run(P.vort,{uVel:vel.read,uCurl:curlF,tx:vel.tx,k:5,dt},vel.write); vel.swap();
+    run(P.vort,{uVel:vel.read,uCurl:curlF,tx:vel.tx,k:strokes.length?1.2:3.5,dt},vel.write); vel.swap();   // menos remolinos mientras se peina
     run(P.div,{u:vel.read,tx:vel.tx},divF);
     run(P.copy,{u:pres.read,k:.8},pres.write); pres.swap();
     for(let i=0;i<20;i++){ run(P.pres,{uP:pres.read,uD:divF,tx:vel.tx},pres.write); pres.swap(); }
     run(P.grad,{uP:pres.read,uVel:vel.read,tx:vel.tx},vel.write); vel.swap();
-    run(P.advect,{uVel:vel.read,uSrc:vel.read,tx:vel.tx,dt,diss:.9},vel.write); vel.swap();
+    // viscosidad: el baño de marmolado es espeso; al peinar se pone más "quieto" pa que las líneas queden nítidas
+    run(P.advect,{uVel:vel.read,uSrc:vel.read,tx:vel.tx,dt,diss:strokes.length?3.2:1.2},vel.write); vel.swap();
     run(P.advect,{uVel:vel.read,uSrc:dye.read,tx:vel.tx,dt,diss:0},hatF);
     run(P.advect,{uVel:vel.read,uSrc:hatF,tx:vel.tx,dt:-dt,diss:0},backF);
     run(P.mac,{uVel:vel.read,uSrc:dye.read,uHat:hatF,uBack:backF,tx:vel.tx,stx:[1/dye.w,1/dye.h],dt},dye.write); dye.swap();
@@ -1251,7 +1383,7 @@ function renderCombs(){
   const n=PROGRESS.libretas, box=$('#combs'); box.innerHTML='';
   $('#progressTxt').textContent = `libretas terminadas: ${n}`;
   COMBS.forEach(c=>{
-    const ok=n>=c.at, b=document.createElement('button'); b.className=ok?'':'locked';
+    const ok=n>=c.at || PROGRESS.giftAll, b=document.createElement('button'); b.className=ok?'':'locked';
     b.innerHTML=`<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${COMB_ICON[c.id]}"/></svg>${c.name}${ok?'':`<small>🔒 ${c.at} libreta${c.at>1?'s':''}</small>`}`;
     b.addEventListener('click',()=>{
       if(!ok){ toast(`se desbloquea con ${c.at} libreta${c.at>1?'s':''} terminada${c.at>1?'s':''} (llevas ${n})`); return; }
@@ -1266,7 +1398,7 @@ renderCombs();
 let tankMode=false;
 function renderTankCombs(){
   const box=$('#tankCombs'); box.innerHTML='';
-  COMBS.filter(c=>PROGRESS.libretas>=c.at).forEach(c=>{
+  COMBS.filter(c=>PROGRESS.giftAll || PROGRESS.libretas>=c.at).forEach(c=>{
     const b=document.createElement('button'); b.setAttribute('aria-label','Peine '+c.name); b.title='Peine '+c.name;
     b.innerHTML=`<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${COMB_ICON[c.id]}"/></svg>`;
     b.addEventListener('click',()=>Marble.comb(c.id)); box.appendChild(b);
@@ -1477,6 +1609,51 @@ if('serviceWorker' in navigator && location.protocol==='https:' && !inFrame){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 
+/* ---------- regalito de cumpleaños ---------- */
+const giftDate = new Date(CUMPLE_FECHA+'T00:00:00');
+function giftState(){ return PROGRESS.giftOpened ? 'opened' : (new Date()>=giftDate ? 'ready' : 'wait'); }
+function updGift(){
+  const st=giftState(), tag=$('#giftTag');
+  if(!REGALO_ACTIVO){ tag.style.display='none'; $('#btnLetter').style.display='none'; return; }
+  $('#btnLetter').style.display = st==='opened' ? 'block' : 'none';
+  if(st==='opened' || (st==='wait' && !MOSTRAR_CUENTA_REGRESIVA)){ tag.style.display='none'; return; }
+  tag.style.display='flex';
+  if(st==='ready'){ tag.classList.add('ready'); $('#giftTitle').textContent='🎁 ábreme'; $('#giftSub').textContent='tu regalito de cumple'; }
+  else { const days=Math.ceil((giftDate-new Date())/864e5);
+    $('#giftTitle').textContent='🎁 no abrir hasta el '+giftDate.getDate()+' de enero';
+    $('#giftSub').textContent = days<=1 ? 'falta poquito,,,' : `faltan ${days} días`; }
+}
+$('#giftTag').addEventListener('click',e=>{
+  e.stopPropagation();
+  if(giftState()==='ready') return openGift();
+  const t=$('#giftTag'); t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope');
+  initAudio(); tick(220);
+  toast(pick(Math.random,['paciencia tengo,,,,,','NO SE ABRE ANTES, SABI???','libertad de acción (pero no tanta)','ni lo intentís 🧍‍♂️']));
+});
+function openGift(){
+  if(!REGALO_ACTIVO) return;
+  initAudio(); $('#gText').textContent=CARTA;
+  $('#gBox').classList.remove('open','gone'); $('#gLetter').classList.remove('on');
+  $('#giftOv').classList.add('on');
+}
+$('#gBox').addEventListener('click',()=>{
+  const box=$('#gBox'); box.classList.add('open');
+  // tinta de todos los colores + melodía de cumple (mayor, luminosa)
+  const t=ac.currentTime, base=[60,64,67,72,76,79,84,88].map(mtof);
+  base.forEach((f,k)=>voice(k%2?'bell':'glass',f,t+.15+k*.11,.22,(k-3.5)/5));
+  voice('glass',mtof(72),t+1.2,.25,0); voice('glass',mtof(76),t+1.2,.2,-.3); voice('glass',mtof(79),t+1.2,.2,.3);
+  const inks=ACRYLICS.map(a=>a[1]);
+  for(let k=0;k<26;k++) setTimeout(()=>Marble.dropColor(pick(Math.random,inks)),150+k*70);
+  for(let k=0;k<4;k++) setTimeout(()=>Marble.splash(Math.random()*innerWidth,Math.random()*innerHeight,1.4,.5),400+k*300);
+  PROGRESS.giftOpened=true; PROGRESS.giftAll=true; saveProgress();
+  renderInks(); renderCombs(); updGift();
+  setTimeout(()=>{ box.classList.add('gone'); $('#gLetter').classList.add('on'); },1300);
+});
+$('#gClose').addEventListener('click',()=>$('#giftOv').classList.remove('on'));
+$('#gPlay').addEventListener('click',()=>{ $('#giftOv').classList.remove('on'); if(coverClosed) startGame('medio'); });
+$('#btnLetter').addEventListener('click',()=>{ closeDrawer(); $('#gText').textContent=CARTA; $('#gBox').classList.add('gone'); $('#gLetter').classList.add('on'); $('#giftOv').classList.add('on'); });
+updGift(); setInterval(updGift,60000);
+
 /* ---------- recorrido (primera vez, o desde ajustes) ----------
    t: qué se ilumina (selector CSS, o null = al centro). Edita los textos libremente. */
 const TOUR_A = [
@@ -1486,7 +1663,6 @@ const TOUR_A = [
   {t:'#btnLoop',   txt:'Cada número es una nota y el tablero se toca solito. Cada libreta trae su propia canción, y cambia según la hora del día.'},
   {t:'#btnMenu',   txt:'Acá están los ajustes: tintas, peines, tu playlist y el modo pa jugar solo con la tinta. Terminando libretas se desbloquean tintas y peines nuevos.'},
   {t:'#btnFull',   txt:'Pantalla completa, pa que nada te distraiga (ni los reels 🧍‍♂️)'},
-  {t:'.label .logo',txt:'Y este logo,,, nada. No lo toquís. En serio. 🧍‍♂️'},
   {t:null,         txt:'Tip: en ajustes puedes dejarme en tu pantalla de inicio, como app. No ocupa espacio, prometido 🤞', skip:()=>isInstalled()},
   {t:null,         txt:'Eso. Ahora a jugar. Libertad de acción (pero no tanta) 🖤', last:'vamos'},
 ];
