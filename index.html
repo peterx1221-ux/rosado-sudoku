@@ -214,6 +214,9 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .bookwrap,.hintline{transition:opacity .5s, transform .6s cubic-bezier(.5,0,.3,1)}
 body.tank .bookwrap{opacity:0;transform:translateY(40px) scale(.9);pointer-events:none!important}
 body.tank .hintline{opacity:0}
+/* modo tinta: también se esconde la barra de arriba (nombre, menú, pantalla completa, música) */
+.bar{transition:opacity .4s, transform .5s}
+body.tank .bar{opacity:0;transform:translateY(-30px);pointer-events:none!important}
 .tankbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,170%);display:flex;align-items:center;gap:6px;background:var(--paper) var(--noise);padding:6px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:16;transition:transform .5s cubic-bezier(.3,1.3,.5,1);max-width:calc(100vw - 24px)}
 body.tank .tankbar{transform:translate(-50%,0)}
 .tankbar>button{border:0;border-radius:999px;padding:9px 14px;background:var(--ink);color:var(--paper);font-size:14px;white-space:nowrap}
@@ -255,8 +258,13 @@ body.tank .tankbar{transform:translate(-50%,0)}
 .mcard .big{font-size:38px;line-height:1;margin-bottom:8px}
 .mcard p{font-size:17px;line-height:1.4;margin:0 0 6px;font-style:italic}
 .mcard small{display:block;font-size:12px;opacity:.6;margin-bottom:16px}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-180%);background:var(--paper) var(--noise);padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;z-index:40;transition:transform .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
-.toast.on{transform:translate(-50%,0)}
+/* mensajitos: bajo el notch/cámara (con un mínimo por si el teléfono no informa su margen) y,
+   al esconderse, se desvanecen del todo (antes quedaba un pedacito asomado en algunas pantallas) */
+.toast{position:fixed;left:50%;top:calc(max(env(safe-area-inset-top,0px), 22px) + 12px);transform:translate(-50%,-24px);opacity:0;visibility:hidden;pointer-events:none;background:var(--paper) var(--noise);padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;z-index:40;transition:transform .35s, opacity .3s, visibility 0s linear .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .35s, opacity .25s, visibility 0s}
+/* en el modo tinta los mensajes salen abajo, justo sobre la barrita */
+body.tank .toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translate(-50%,24px)}
+body.tank .toast.on{transform:translate(-50%,0)}
 .nowbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,180%);display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:15;transition:transform .35s;font-size:14px;max-width:94vw}
 .nowbar.on{transform:translate(-50%,0)}
 .nowbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -415,7 +423,7 @@ body.land .winpage>.btn,body.land .winpage>.winbtns{margin-top:8px!important;max
   <div class="mcard">
     <div class="big">🥺</div>
     <p>¿segura que no quieres guardar la canción?? es una composición única y no la volverás a escuchar NUNCA MÁS,,,</p>
-    <small id="manipTxt">(no es manipulación emocional)</small>
+    <small>(no es manipulación emocional)<br><span id="manipTxt"></span></small>
     <button class="btn" id="btnLeaveSave">Guardarla, obvio</button>
     <button class="btn alt" id="btnLeaveGo">Dejarla ir,,, 💔</button>
   </div>
@@ -1414,7 +1422,9 @@ const songSaved = () => !!G && playlist.some(p=>p.seed===G.songSeed && p.sol===G
 let leaveThen=null;
 function confirmLeave(then){
   if(!(G && G.done && book.classList.contains('won')) || songSaved()){ then(); return; }
-  leaveThen=then; $('#manipTxt').textContent=frase('manip'); $('#leaveModal').classList.add('on');
+  // la frase fija va siempre; abajo, una de las otras al azar (sin repetir la fija)
+  let extra=''; for(let k=0;k<6 && (!extra || extra==='(no es manipulación emocional)');k++) extra=frase('manip');
+  leaveThen=then; $('#manipTxt').textContent = extra==='(no es manipulación emocional)' ? '' : extra; $('#leaveModal').classList.add('on');
   if(ac){ const t=ac.currentTime; voice('glass',curSong.notes[4],t,.25,0); voice('glass',curSong.notes[2],t+.35,.22,0); voice('glass',curSong.notes[0],t+.7,.2,0); }
 }
 function closeLeave(wait=250){ $('#leaveModal').classList.remove('on'); const f=leaveThen; leaveThen=null; if(f) setTimeout(f,wait); }
