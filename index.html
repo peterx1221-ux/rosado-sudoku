@@ -1,0 +1,1558 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1820">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rosado sudoku">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="iconos/favicon-32.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<title>Rosado Venganza · sudoku</title>
+<style>
+:root{
+  --paper:#f3ebdc; --paper2:#e9dfcb; --line:#c2b6a4; --ink:#1d1a20;
+  --accent:#ee5a9b;
+  --serif:"Fraunces","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --bw:min(calc(100vw - 84px), 440px, calc(100vh - 330px));
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .17  0 0 0 .11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@supports (height:100dvh){ :root{ --bw:min(calc(100vw - 84px), 440px, calc(100dvh - 330px)); } }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1b1820;overscroll-behavior:none}
+body{font-family:var(--serif);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none}
+body.nogl{background:radial-gradient(circle at 20% 30%,#f7d23e 0 8%,transparent 9%),radial-gradient(circle at 75% 70%,#151217 0 6%,transparent 7%),linear-gradient(135deg,#ee5a9b,#4cb8e6)}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+#marble{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+
+.app{position:relative;height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.app>*{pointer-events:auto}
+.bar{width:calc(var(--bw) + 58px);max-width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bar .grp{display:flex;gap:6px}
+.ib{width:42px;height:42px;border-radius:50%;border:0;background:rgba(243,235,220,.92);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}
+.ib svg{width:19px;height:19px}
+.label{display:flex;align-items:center;gap:8px;background:var(--paper) var(--noise);padding:5px 14px 6px 10px;border-radius:3px;transform:rotate(-1.2deg);box-shadow:0 6px 16px rgba(0,0,0,.28);line-height:1.05;min-width:0}
+.logo{display:block;flex:none}
+.logo svg{display:block;width:100%;height:100%}
+.label .logo{width:34px;height:34px}
+.label .t1{font-style:italic;font-weight:600;font-size:19px;white-space:nowrap}
+.label .t2{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;opacity:.65;margin-top:2px}
+
+.bookwrap{perspective:1800px}
+.book{position:relative;background:var(--paper) var(--noise);border-radius:4px 12px 12px 4px;padding:12px 32px 14px 26px;box-shadow:0 22px 50px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+.book::before{content:'';position:absolute;left:0;top:0;bottom:0;width:12px;background:#151217;border-radius:4px 0 0 4px;box-shadow:inset -2px 0 3px rgba(255,255,255,.08);z-index:9}
+.book::after{content:'';position:absolute;right:10px;top:-7px;bottom:-7px;width:9px;background:linear-gradient(90deg,#0d0b0f,#2d2733 50%,#0d0b0f);border-radius:3px;box-shadow:0 0 6px rgba(0,0,0,.35);z-index:10}
+.meta{display:flex;justify-content:space-between;font-size:13px;margin:0 2px 8px;opacity:.75;font-variant-numeric:tabular-nums}
+
+.board{width:var(--bw);height:var(--bw);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;background:var(--ink);border:2px solid var(--ink);border-radius:3px}
+.box{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;background:var(--line)}
+.cell{position:relative;background:var(--paper);display:grid;place-items:center;font-size:calc(var(--bw) / 14.5);font-weight:500;color:var(--c,var(--accent));cursor:pointer;transition:background .15s}
+.cell .v{position:relative;z-index:3;line-height:1}
+.cell.given{color:var(--ink);font-weight:700}
+.cell.hinted .v{font-style:italic}
+.cell.peer{background:#ebe1cd}
+.cell.same{background:color-mix(in srgb,var(--c) 16%,var(--paper))}
+.cell.sel{background:color-mix(in srgb,var(--accent) 20%,var(--paper));box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.head:not(.sel){box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--accent) 70%,transparent)}
+.cell.bad .v{color:#c92a2a;text-decoration:underline wavy #c92a2a 1.5px;text-underline-offset:4px}
+.cell::after{content:'';position:absolute;inset:-35%;border-radius:50%;background:radial-gradient(circle,var(--c,var(--accent)) 0%,transparent 62%);opacity:0;transform:scale(.3);pointer-events:none;z-index:2;mix-blend-mode:multiply}
+.cell.ping::after{animation:ping .75s ease-out}
+@keyframes ping{0%{opacity:.7;transform:scale(.3)}100%{opacity:0;transform:scale(1.2)}}
+.cell.flash{animation:flash 1s ease-out both;animation-delay:var(--d,0s)}
+@keyframes flash{0%{}25%{background:color-mix(in srgb,var(--c) 38%,var(--paper))}100%{}}
+.cell.shake .v{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+.nt{position:absolute;inset:5%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:calc(var(--bw) / 34);font-weight:600;line-height:1;z-index:3}
+.nt span{display:grid;place-items:center;visibility:hidden}
+
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:12px;width:var(--bw)}
+.pad button{position:relative;height:calc(var(--bw) / 7.2);min-height:40px;border:1px solid var(--line);border-bottom:4px solid var(--c);border-radius:6px;background:var(--paper2);color:var(--c);font-size:calc(var(--bw) / 15);font-weight:600;padding:0}
+.pad button small{position:absolute;top:2px;right:4px;font-size:9px;color:var(--ink);opacity:.45;font-weight:500}
+.pad button.full{opacity:.3}
+.pad button:active{transform:translateY(1px)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;width:var(--bw)}
+.tools button{border:0;background:transparent;padding:6px 0;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:8px}
+.tools button svg{width:22px;height:22px}
+.tools button.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+
+/* página de victoria */
+.winpage{position:absolute;top:0;bottom:0;left:12px;right:0;padding:24px 44px 22px 22px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--paper) var(--noise);border-radius:0 12px 12px 0;z-index:4}
+.book.won>.winpage{display:flex}
+.book.won>.content{visibility:hidden}
+.winpage .logo{width:76px;height:76px;margin-bottom:6px}
+.winpage h1{font-style:italic;font-weight:600;font-size:clamp(24px,7vw,32px);margin:0;line-height:1.05}
+.winpage .ded{font-style:italic;font-size:clamp(16px,4.6vw,19px);line-height:1.35;margin:14px 0 10px}
+.winpage .stats{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.6}
+.winpage .song{margin:14px 0 16px;font-size:14px}
+.winpage .song b{font-style:italic}
+.winpage .btn{max-width:280px}
+.winbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:280px;margin-top:8px}
+.winbtns .btn{margin:0}
+
+/* hoja que se da vuelta */
+.sheet{position:absolute;top:0;bottom:0;left:12px;right:0;z-index:7;transform-origin:left center;transform-style:preserve-3d;animation:turn 1s cubic-bezier(.55,.1,.35,1) forwards;pointer-events:none}
+.sheet>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:0 12px 12px 0;overflow:hidden}
+.sh-front{background:var(--paper) var(--noise);padding:12px 32px 14px 14px}
+.sh-back{background:var(--paper2) var(--noise);transform:rotateY(180deg);box-shadow:inset -30px 0 40px rgba(0,0,0,.08)}
+.sh-front .winpage{display:flex;position:absolute;inset:0}
+.sheet>div{animation:sheetfade 1s forwards}
+@keyframes turn{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
+@keyframes sheetfade{0%,80%{opacity:1}100%{opacity:0}}
+
+/* tapa */
+.cover{position:absolute;top:0;bottom:0;left:12px;right:0;z-index:8;transform-origin:left center;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.6,.05,.3,1)}
+.cover.open{transform:rotateY(-172deg)}
+.cover.gone{visibility:hidden}
+.cover>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:0 12px 12px 0;overflow:hidden}
+.cv-back{transform:rotateY(180deg);background:var(--paper2) var(--noise)}
+.cv-front{background:#222}
+.cv-front canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv-front::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 5%,rgba(255,255,255,.07) 40%,rgba(0,0,0,0) 60%,rgba(0,0,0,.12));pointer-events:none}
+.cv-label{position:absolute;left:50%;top:13%;transform:translateX(-50%) rotate(-1.5deg);background:var(--paper) var(--noise);padding:16px 22px 14px;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.35);border-radius:3px;z-index:2;width:max-content;max-width:86%}
+.cv-label .logo{width:80px;height:80px;margin:0 auto 8px}
+.cv-label h1{font-style:italic;font-weight:600;font-size:clamp(22px,6.5vw,30px);margin:0;line-height:1.05}
+.cv-label .tagline{font-size:12px;font-style:italic;opacity:.7;margin-top:8px}
+.winpage .unlock{font-size:13px;margin:0 0 10px;line-height:1.4;color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.acr.locked{filter:grayscale(.85) brightness(1.15);opacity:.35}
+.acr.locked::after{content:'🔒';position:absolute;inset:0;display:grid;place-items:center;font-size:12px;filter:none}
+.combs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.combs button{border:1.5px solid var(--ink);background:transparent;border-radius:10px;padding:8px 4px 6px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.combs button svg{width:34px;height:22px}
+.combs button.locked{opacity:.4;border-style:dashed}
+.combs small{font-size:10px;opacity:.7}
+.progress{font-size:13px;opacity:.75;margin:4px 0 0}
+.winpage .extra{font-size:14px;margin:-4px 0 10px;opacity:.75}
+.cv-label .sub{font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.6;margin-top:6px}
+.cv-menu{position:absolute;left:0;right:0;bottom:8%;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2}
+.tag{border:0;background:var(--paper) var(--noise);padding:10px 0;width:min(62%,220px);border-radius:3px;font-size:16px;box-shadow:0 5px 14px rgba(0,0,0,.35)}
+.tag:nth-child(odd){transform:rotate(.8deg)} .tag:nth-child(even){transform:rotate(-.8deg)}
+.tag.main{background:var(--ink);color:var(--paper);font-style:italic}
+
+.hintline{margin:0;color:#fff;font-size:13px;font-style:italic;text-shadow:0 1px 6px rgba(0,0,0,.7);opacity:.9;transition:opacity 1s;pointer-events:none!important}
+.hintline.gone{opacity:0}
+
+/* drawer */
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(88vw,350px);background:var(--paper) var(--noise);box-shadow:8px 0 40px rgba(0,0,0,.4);transform:translateX(-105%);transition:transform .3s ease;overflow:auto;padding:16px 18px 30px 26px;z-index:20}
+.drawer::before{content:'';position:fixed;left:0;top:0;bottom:0;width:10px;background:#151217}
+.drawer.open{transform:none}
+.dhead{display:flex;align-items:center;justify-content:space-between}
+.dhead h2{font-style:italic;font-weight:600;margin:0;font-size:24px}
+.drawer h3{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin:24px 0 10px}
+.drawer label{display:flex;flex-direction:column;gap:4px;font-size:14px;margin:10px 0}
+.drawer input[type=range]{width:100%;accent-color:var(--accent)}
+.drawer label.sw{flex-direction:row;align-items:center;gap:10px}
+.drawer label.sw input{width:20px;height:20px;accent-color:var(--accent)}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.swatch{border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
+.swatch i{display:grid;place-items:center;width:100%;aspect-ratio:1.2;border-radius:5px 9px 9px 5px;border-left:5px solid #151217;box-shadow:0 3px 8px rgba(0,0,0,.25);font-style:normal;font-size:22px;color:var(--ink)}
+.swatch.on i{outline:3px solid var(--ink);outline-offset:2px}
+.custom{display:none;margin-top:14px;padding:12px;border:1.5px dashed var(--line);border-radius:10px}
+.custom.on{display:block}
+.custom p{font-size:13px;margin:0 0 10px;opacity:.75;line-height:1.35}
+.inksel{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}
+.inksel span{aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--line)}
+.inksel span.ink{border:0;cursor:pointer;box-shadow:inset -3px -4px 6px rgba(0,0,0,.25),inset 3px 3px 5px rgba(255,255,255,.35),0 2px 5px rgba(0,0,0,.25)}
+.acrylics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.acr{border:0;padding:0;aspect-ratio:1;border-radius:50% 46% 52% 48%;box-shadow:inset -3px -4px 6px rgba(0,0,0,.22),inset 3px 3px 5px rgba(255,255,255,.4),0 2px 5px rgba(0,0,0,.2);position:relative}
+.acr.on::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px;text-shadow:0 0 3px #000}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:12px;background:var(--ink);color:var(--paper);font-size:15px;margin-top:10px}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn:disabled{opacity:.55}
+.songnow{font-size:14px;margin:4px 0 0}
+.songnow b{font-style:italic}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.plist li div{flex:1;min-width:0}
+.plist li b{display:block;font-style:italic;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plist li small{opacity:.6;font-size:11px}
+.plist li button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;display:grid;place-items:center;padding:0;flex:none}
+.plist li button svg{width:15px;height:15px}
+.plist li.playing button.pl{background:var(--ink);color:var(--paper)}
+.empty{font-size:13px;opacity:.6;font-style:italic}
+.foot{font-size:13px;line-height:1.45;opacity:.7;margin-top:26px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s;z-index:19}
+.scrim.on{opacity:1;pointer-events:auto}
+
+.isteps{text-align:left;font-size:14px;line-height:1.45;margin:4px 0 12px;padding-left:22px}
+.isteps:empty{display:none}
+/* modo tanque: la libreta se guarda y queda solo la tinta */
+.bookwrap,.hintline{transition:opacity .5s, transform .6s cubic-bezier(.5,0,.3,1)}
+body.tank .bookwrap{opacity:0;transform:translateY(40px) scale(.9);pointer-events:none!important}
+body.tank .hintline{opacity:0}
+.tankbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,170%);display:flex;align-items:center;gap:6px;background:var(--paper) var(--noise);padding:6px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:16;transition:transform .5s cubic-bezier(.3,1.3,.5,1);max-width:calc(100vw - 24px)}
+body.tank .tankbar{transform:translate(-50%,0)}
+.tankbar>button{border:0;border-radius:999px;padding:9px 14px;background:var(--ink);color:var(--paper);font-size:14px;white-space:nowrap}
+.tankbar>#btnTankSeed{background:transparent;color:var(--ink);font-size:18px;padding:6px 10px}
+.tankcombs{display:flex;gap:2px;overflow-x:auto}
+.tankcombs button{border:0;background:transparent;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;padding:0;flex:none}
+.tankcombs button svg{width:26px;height:18px}
+.tankcombs button:active{background:color-mix(in srgb,var(--accent) 25%,transparent)}
+/* recorrido */
+.tour{position:fixed;inset:0;z-index:45;display:none}
+.tour.on{display:block}
+.tour .hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(18,14,22,.62);transition:all .45s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.tour .hole.none{width:0!important;height:0!important;left:50%!important;top:45%!important}
+.tcard{position:fixed;width:min(86vw,320px);background:var(--paper) var(--noise);border-radius:4px 12px 12px 4px;padding:16px 16px 12px 24px;box-shadow:0 18px 44px rgba(0,0,0,.45);transition:top .45s cubic-bezier(.4,0,.2,1), left .45s cubic-bezier(.4,0,.2,1)}
+.tcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:9px;background:#151217;border-radius:4px 0 0 4px}
+.tcard p{margin:0 0 12px;font-size:16px;line-height:1.42}
+.trow{display:flex;align-items:center;gap:8px}
+.trow span{flex:1;font-size:12px;opacity:.55;font-variant-numeric:tabular-nums}
+.trow button{border:0;background:transparent;font-size:14px;padding:8px 10px;border-radius:8px;opacity:.7}
+.trow button.go{background:var(--ink);color:var(--paper);opacity:1;padding:8px 16px}
+/* mensajito al azar: papelito que entra girando */
+.note{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:min(78vw,270px);background:var(--paper) var(--noise);padding:14px 16px 10px;border-radius:3px;box-shadow:0 14px 34px rgba(0,0,0,.42);z-index:38;transform:translateY(140%) rotate(8deg);transition:transform .7s cubic-bezier(.2,1.3,.4,1);cursor:pointer;text-align:center}
+.note.on{transform:translateY(0) rotate(-2.5deg)}
+.note::before{content:'';position:absolute;top:-9px;left:50%;width:64px;height:20px;transform:translateX(-50%) rotate(3deg);background:color-mix(in srgb,var(--accent) 45%,transparent);opacity:.8}
+.note .logo{width:36px;height:36px;margin:0 auto 4px}
+.note p{margin:0 0 4px;font-size:16px;font-style:italic;line-height:1.35}
+.note small{font-size:10px;opacity:.5}
+/* bailecito del logo */
+.logo{cursor:pointer;transform-origin:50% 60%}
+.logo.dance{animation:dance .9s ease-in-out}
+@keyframes dance{0%,100%{transform:rotate(0) scale(1)}15%{transform:rotate(-9deg) scale(1.08)}30%{transform:rotate(8deg) scale(1.1)}45%{transform:rotate(-6deg) scale(1.06)}60%{transform:rotate(4deg) scale(1.03)}80%{transform:rotate(-2deg)}}
+.logo.hop{animation:hop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{0%{transform:translateY(0) scale(var(--s,1))}45%{transform:translateY(-5px) rotate(var(--r,6deg)) scale(calc(var(--s,1)*1.12))}100%{transform:translateY(0) scale(var(--s,1))}}
+.modal{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(20,16,24,.45);z-index:35;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal.on{opacity:1;pointer-events:auto}
+.mcard{position:relative;width:min(90vw,360px);background:var(--paper) var(--noise);border-radius:4px 14px 14px 4px;padding:26px 26px 22px 32px;box-shadow:0 30px 70px rgba(0,0,0,.5);text-align:center;transform:rotate(-1deg) scale(.95);transition:transform .25s}
+.modal.on .mcard{transform:rotate(-1deg) scale(1)}
+.mcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:12px;background:#151217;border-radius:4px 0 0 4px}
+.mcard .big{font-size:38px;line-height:1;margin-bottom:8px}
+.mcard p{font-size:17px;line-height:1.4;margin:0 0 6px;font-style:italic}
+.mcard small{display:block;font-size:12px;opacity:.6;margin-bottom:16px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-180%);background:var(--paper) var(--noise);padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;z-index:40;transition:transform .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{transform:translate(-50%,0)}
+.nowbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,180%);display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:15;transition:transform .35s;font-size:14px;max-width:94vw}
+.nowbar.on{transform:translate(-50%,0)}
+.nowbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowbar button{border:0;border-radius:999px;background:var(--paper);color:var(--ink);padding:7px 12px;font-size:13px;flex:none}
+</style>
+</head>
+<body>
+<canvas id="marble"></canvas>
+
+<div class="app" id="app">
+  <header class="bar">
+    <button class="ib" id="btnMenu" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="label"><span class="logo"></span><div><div class="t1 nm"></div><div class="t2">sudoku musical</div></div></div>
+    <div class="grp">
+      <button class="ib" id="btnFull" aria-label="Pantalla completa"></button>
+      <button class="ib" id="btnLoop" aria-label="Música"></button>
+    </div>
+  </header>
+
+  <div class="bookwrap">
+  <main class="book" id="book">
+    <div class="content" id="content">
+      <div class="meta"><span id="mDiff">—</span><span id="mTime">00:00</span><span id="mErr"></span></div>
+      <div class="board" id="board"></div>
+      <div class="pad" id="pad"></div>
+      <div class="tools">
+        <button data-t="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Deshacer</button>
+        <button data-t="erase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-6 7"/><path d="m8 10 6 6"/></svg>Borrar</button>
+        <button data-t="notes" id="btnNotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Notas</button>
+        <button data-t="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>Pista</button>
+      </div>
+    </div>
+
+    <div class="winpage" id="winpage">
+      <span class="logo"></span>
+      <h1>¡Libreta terminada!</h1>
+      <p class="ded" id="winDed"></p>
+      <p class="extra" id="winExtra"></p>
+      <p class="unlock" id="winUnlock"></p>
+      <div class="stats" id="winStats"></div>
+      <div class="song">Tu tablero sonaba así: <b id="winSong"></b></div>
+      <button class="btn" id="btnListen">Escuchar mi canción</button>
+      <button class="btn alt" id="btnSave">Guardar en mi playlist</button>
+      <div class="winbtns">
+        <button class="btn alt" id="btnNext">Otra página</button>
+        <button class="btn alt" id="btnCloseBook">Cerrar libreta</button>
+      </div>
+    </div>
+
+    <div class="cover" id="cover">
+      <div class="cv-front">
+        <canvas id="coverCv"></canvas>
+        <div class="cv-label"><span class="logo"></span><h1 class="nm"></h1><div class="sub">sudoku musical</div><div class="tagline" id="tagline"></div></div>
+        <div class="cv-menu">
+          <button class="tag main" id="btnContinue" style="display:none">Continuar</button>
+          <button class="tag" data-diff="facil">Fácil</button>
+          <button class="tag" data-diff="medio">Medio</button>
+          <button class="tag" data-diff="dificil">Difícil</button>
+        </div>
+      </div>
+      <div class="cv-back"></div>
+    </div>
+  </main>
+  </div>
+  <p class="hintline" id="hintline">toca el fondo para soltar tinta · arrastra para moverla</p>
+</div>
+
+<div class="nowbar" id="nowbar"><span>♪ <b id="nowName"></b> · de tu playlist</span><button id="btnNowStop">volver al juego</button></div>
+<div class="toast" id="toast"></div>
+<div class="tankbar" id="tankbar">
+  <button id="btnTankBack">← volver a la libreta</button>
+  <div class="tankcombs" id="tankCombs"></div>
+  <button id="btnTankSeed" aria-label="Vaciar y volver a gotear">↺</button>
+</div>
+<div class="tour" id="tour"><div class="hole" id="tourHole"></div>
+  <div class="tcard" id="tourCard"><p id="tourTxt"></p>
+    <div class="trow"><span id="tourCount"></span><button id="tourSkip">saltar</button><button class="go" id="tourNext">siguiente</button></div>
+  </div>
+</div>
+<div class="note" id="note"><span class="logo"></span><p id="noteTxt"></p><small>(toca pa cerrar)</small></div>
+<div class="modal" id="installModal">
+  <div class="mcard">
+    <div class="big">📲</div>
+    <p>Llévame contigo,,,</p>
+    <small style="font-size:13px;opacity:.75;line-height:1.45">Queda como app en tu pantalla de inicio, con su iconito y sin barras del navegador. Y no ocupa espacio: es esta misma página guardada como acceso directo (pesa menos que una foto).</small>
+    <ol class="isteps" id="installSteps"></ol>
+    <button class="btn" id="btnInstallGo">Agregar ahora</button>
+    <button class="btn alt" id="btnInstallClose">Listo</button>
+  </div>
+</div>
+<div class="modal" id="leaveModal">
+  <div class="mcard">
+    <div class="big">🥺</div>
+    <p>¿segura que no quieres guardar la canción?? es una composición única y no la volverás a escuchar NUNCA MÁS,,,</p>
+    <small id="manipTxt">(no es manipulación emocional)</small>
+    <button class="btn" id="btnLeaveSave">Guardarla, obvio</button>
+    <button class="btn alt" id="btnLeaveGo">Dejarla ir,,, 💔</button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="dhead"><h2>Ajustes</h2><button class="ib" id="btnClose" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+
+  <button class="btn" id="btnTank">Jugar solo con la tinta</button>
+  <h3>Tinta del tanque</h3>
+  <div class="swatches" id="swatches"></div>
+  <div class="custom" id="customBox">
+    <p>Arma tu tanque con hasta 6 tintas. Al elegir una, cae una gota al agua.</p>
+    <div class="inksel" id="inkSel"></div>
+    <div class="acrylics" id="acrylics"></div>
+    <button class="btn" id="btnFill">Llenar mi tanque</button>
+  </div>
+  <label>Tamaño de gotas <input type="range" id="sSize" min="0.4" max="2" step="0.05"></label>
+  <label>Manchitas <input type="range" id="sSpots" min="0" max="1" step="0.01"></label>
+  <label>Gotas que caen solas <input type="range" id="sDrops" min="0" max="1" step="0.01"></label>
+  <label>Corriente del agua <input type="range" id="sSpeed" min="0" max="2" step="0.05"></label>
+  <h3>Peines</h3>
+  <p class="progress" id="progressTxt"></p>
+  <div class="combs" id="combs"></div>
+  <button class="btn alt" id="btnSeed">Vaciar y volver a gotear</button>
+
+  <h3>Música</h3>
+  <p class="songnow">Sonando: <b id="songName">—</b></p>
+  <button class="btn" id="btnSong">Cambiar canción</button>
+  <label class="sw"><input type="checkbox" id="sLoop"><span>Canción del tablero</span></label>
+  <label>Volumen <input type="range" id="sVol" min="0" max="1" step="0.01"></label>
+  <label>Velocidad <input type="range" id="sTempo" min="0.7" max="1.3" step="0.01"></label>
+
+  <h3>Mi playlist</h3>
+  <ul class="plist" id="plist"></ul>
+
+  <h3>Juego</h3>
+  <label class="sw"><input type="checkbox" id="sZen"><span>Modo zen (no marca errores)</span></label>
+  <button class="btn" id="btnInstall">Agregar a mi pantalla de inicio</button>
+  <button class="btn alt" id="btnFull2">Pantalla completa</button>
+  <button class="btn alt" id="btnTour">Ver el recorrido de nuevo</button>
+  <button class="btn" id="btnNew">Nueva partida</button>
+  <p class="foot">Cada número es una nota. El tablero se toca solito, casilla por casilla y fila por fila: mientras más lo llenas, más canción hay. Cada partida trae una canción distinta.</p>
+</aside>
+
+<script>
+/* ================= PERSONALIZA AQUÍ ================= */
+const NOMBRE = "Rosado Venganza";
+const DEDICATORIA = "Gran victoria para la mejor encuadernadora del mundo mundial ✦";
+/* ==================================================== */
+
+/* logo vectorizado (calcado) desde la imagen original */
+const LOGO = `<svg aria-hidden="true" viewBox="60.65 10.63 608.31 699.8"><path fill="currentColor" d="M319.68 14.63C320.93 14.57 323.01 14.2 325.38 14.78C327.74 15.35 330.5 16.56 333.88 18.06C337.25 19.55 341.58 21.52 345.63 23.74C349.67 25.95 354.46 28.94 358.13 31.33C361.79 33.71 364.75 35.84 367.63 38.05C370.5 40.26 372.53 41.98 375.38 44.58C378.22 47.18 381.82 50.58 384.69 53.63C387.56 56.67 390.23 59.92 392.6 62.88C394.97 65.83 396.91 68.42 398.92 71.38C400.93 74.33 402.84 77.42 404.64 80.63C406.44 83.83 408.06 87 409.73 90.63C411.41 94.25 413.38 98.83 414.68 102.38C415.99 105.92 416.61 108.25 417.55 111.88C418.5 115.5 419.55 119.05 420.35 124.13C421.16 129.2 421.7 136.27 422.38 142.35C422.54 142.33 422.71 142.31 422.88 142.3C423.21 141.86 423.07 142.34 423.88 140.98C424.68 139.62 426.26 137.06 427.68 134.13C429.11 131.19 431.16 126.67 432.44 123.38C433.72 120.08 434.29 118.25 435.39 114.38C436.49 110.5 438.07 102.95 439.03 100.13C439.99 97.3 440.44 98.11 441.13 97.41C441.81 96.72 442.29 96.37 443.13 95.95C443.96 95.54 445 95.09 446.13 94.92C447.25 94.75 448.75 94.73 449.88 94.92C451 95.11 451.92 95.49 452.88 96.07C453.83 96.65 454.6 97.15 455.63 98.41C456.65 99.67 458.13 102.09 459.02 103.63C459.91 105.16 460.02 105.13 460.98 107.63C461.93 110.13 463.91 115.79 464.73 118.63C465.55 121.46 465.59 122.21 465.9 124.63C466.22 127.04 466.53 130.21 466.63 133.13C466.74 136.04 466.84 138.33 466.52 142.13C466.2 145.92 465.34 152.25 464.71 155.88C464.09 159.5 463.77 160.58 462.77 163.88C461.77 167.17 460.13 172.04 458.74 175.63C457.35 179.21 456.11 182 454.44 185.38C452.77 188.75 450.97 192.25 448.72 195.88C446.47 199.5 443.02 204.29 440.96 207.13C438.89 209.96 438.33 210.58 436.33 212.88C434.33 215.17 431.88 218.07 428.97 220.88C426.06 223.68 421.64 227.46 418.88 229.73C416.11 231.99 414.96 232.76 412.38 234.46C409.79 236.15 406.31 238.32 403.38 239.89C400.44 241.46 397.7 242.7 394.79 243.88C391.87 245.05 389.24 246.06 385.88 246.91C382.51 247.76 377.58 248.58 374.63 248.97C371.67 249.36 370.04 249.26 368.13 249.25C366.21 249.24 367.34 249.81 363.13 248.92C358.91 248.02 347.95 245.35 342.82 243.88C337.7 242.4 335.62 241.41 332.38 240.04C329.13 238.67 326 237.07 323.38 235.68C320.75 234.29 318.88 233.17 316.63 231.7C314.38 230.24 312.08 228.63 309.88 226.88C307.67 225.12 305.32 223.04 303.38 221.17C301.43 219.29 299.8 217.47 298.23 215.63C296.66 213.78 295.31 212.04 293.98 210.13C292.65 208.21 291.37 206.13 290.25 204.13C289.13 202.13 288.14 200.13 287.26 198.13C286.38 196.13 285.68 194.42 284.96 192.13C284.25 189.83 283.49 187.13 282.97 184.38C282.44 181.63 281.96 179.21 281.79 175.63C281.63 172.04 281.75 166.25 281.99 162.88C282.24 159.5 282.63 158.21 283.25 155.38C283.88 152.54 284.93 148.5 285.77 145.88C286.61 143.25 286.82 142.58 288.28 139.63C289.74 136.67 293.33 130.46 294.5 128.13C295.68 125.79 294.3 127.13 295.31 125.63C296.32 124.13 299.19 121.05 300.57 119.13C301.96 117.2 302.57 116.05 303.63 114.05C304.68 112.05 305.85 109.76 306.88 107.15C307.9 104.54 308.98 101.75 309.8 98.38C310.62 95 311.47 90.08 311.8 86.88C312.13 83.67 312.15 82.04 311.78 79.13C311.41 76.21 309.81 71.75 309.59 69.38C309.37 67 309.84 66.25 310.46 64.88C311.08 63.5 312.3 62.06 313.33 61.13C314.35 60.19 315.37 59.6 316.63 59.24C317.88 58.88 319.63 58.83 320.88 58.97C322.13 59.1 323.25 59.64 324.13 60.03C325 60.43 325 60.35 326.13 61.32C327.25 62.29 329.29 64.18 330.88 65.86C332.46 67.53 333.93 69.17 335.64 71.38C337.35 73.58 339.3 76.51 341.13 79.07C341.29 79.15 341.46 79.23 341.63 79.31C341.71 79.15 341.79 78.99 341.88 78.83C341.53 76.43 341.35 74.12 340.84 71.63C340.32 69.13 339.78 66.75 338.8 63.88C337.82 61 336 56.71 334.94 54.38C333.88 52.04 333.61 51.71 332.42 49.88C331.23 48.04 329.26 45.13 327.8 43.38C326.33 41.63 326.17 41.28 323.64 39.38C321.11 37.47 314.86 33.93 312.63 31.97C310.39 30.01 310.64 28.97 310.2 27.63C309.77 26.28 309.78 25.17 310 23.88C310.22 22.58 310.76 21.04 311.54 19.88C312.31 18.71 313.57 17.67 314.63 16.88C315.68 16.08 317.03 15.46 317.88 15.09C318.72 14.71 318.43 14.68 319.68 14.63ZM421.15 34.88C422.45 34.77 423.96 34.96 425.13 35.32C426.29 35.67 427.2 36.14 428.13 36.99C429.05 37.83 430.11 39.31 430.7 40.38C431.29 41.44 431.6 42.17 431.68 43.38C431.76 44.58 431.53 46.43 431.19 47.63C430.84 48.82 430.22 49.74 429.63 50.54C429.03 51.35 428.67 51.84 427.63 52.45C426.58 53.06 424.75 53.94 423.38 54.19C422 54.45 420.67 54.34 419.38 54C418.08 53.65 416.68 52.98 415.63 52.13C414.57 51.27 413.65 49.96 413.07 48.88C412.49 47.79 412.27 46.67 412.14 45.63C412.01 44.58 411.95 43.79 412.29 42.63C412.63 41.46 413.34 39.74 414.19 38.63C415.04 37.51 416.21 36.59 417.38 35.96C418.54 35.34 419.86 34.98 421.15 34.88ZM357.64 56.88C358.36 59.46 359.08 61.5 359.78 64.63C360.49 67.75 361.43 72.58 361.88 75.63C362.34 78.67 362.42 79.63 362.52 82.88C362.62 86.13 362.61 91.96 362.48 95.13C362.35 98.29 362.17 99.08 361.73 101.88C361.29 104.67 360.8 108.29 359.84 111.88C358.88 115.46 357.21 120.13 355.96 123.38C354.71 126.63 353.2 129.68 352.36 131.38C351.51 133.07 351.41 132.93 350.88 133.55C350.34 134.17 349.79 134.64 349.13 135.09C348.46 135.54 347.67 135.96 346.88 136.26C346.08 136.56 345.21 136.78 344.38 136.87C343.54 136.96 342.71 136.93 341.88 136.8C341.04 136.67 340.13 136.4 339.38 136.09C338.63 135.79 338.08 135.53 337.38 134.99C336.67 134.46 335.76 133.64 335.15 132.88C334.55 132.11 334.1 131.29 333.75 130.38C333.39 129.46 332.98 128.96 333.02 127.38C333.07 125.79 333.96 123.42 334.02 120.88C334.08 118.33 333.82 114.88 333.39 112.13C332.95 109.38 331.9 106.07 331.4 104.38C330.89 102.68 330.72 102.77 330.38 101.96C330.13 101.97 329.88 101.99 329.63 102C328.71 104.94 327.95 107.84 326.88 110.82C325.8 113.8 324.54 116.99 323.18 119.88C321.82 122.76 320.85 124.83 318.72 128.13C316.58 131.42 312.29 136.63 310.37 139.63C308.44 142.63 308.08 144.04 307.16 146.13C306.24 148.21 305.68 149.21 304.84 152.13C304 155.04 302.65 160.54 302.12 163.63C301.59 166.71 301.67 168.25 301.67 170.63C301.67 173 301.78 175.58 302.1 177.88C302.43 180.17 303.05 182.41 303.59 184.38C304.14 186.34 304.45 187.59 305.38 189.66C306.3 191.73 307.31 194.12 309.13 196.78C310.94 199.44 313.63 202.9 316.25 205.63C318.88 208.35 321.48 210.77 324.88 213.15C328.27 215.53 332.67 218.01 336.63 219.92C340.58 221.83 345.51 223.51 348.63 224.63C351.74 225.75 352.5 225.95 355.34 226.63C358.17 227.3 362.58 228.27 365.63 228.65C368.67 229.03 371.17 229.09 373.63 228.92C376.08 228.75 378.25 228.18 380.38 227.64C382.5 227.09 383.38 226.99 386.38 225.66C389.37 224.32 394.7 221.8 398.34 219.63C401.98 217.45 405.76 214.5 408.22 212.63C410.67 210.75 410.66 210.81 413.07 208.38C415.47 205.94 419.48 201.93 422.63 198.02C425.77 194.1 429.23 189.34 431.94 184.88C434.65 180.41 437.22 174.74 438.88 171.2C440.53 167.66 440.88 166.47 441.84 163.63C442.8 160.78 443.88 157.46 444.62 154.13C445.36 150.79 445.73 147.13 446.28 143.63C446.15 143.42 446.01 143.21 445.88 143.01C445.71 143.13 445.54 143.26 445.38 143.39C443.17 147.3 440.99 151.63 438.76 155.13C436.53 158.62 433.83 162.08 432.01 164.38C430.18 166.67 429.3 167.46 427.82 168.88C426.34 170.29 424.82 171.64 423.13 172.84C421.43 174.04 419.46 175.25 417.63 176.07C415.79 176.9 413.63 177.53 412.13 177.79C410.63 178.04 409.92 178 408.63 177.59C407.33 177.18 405.45 176.16 404.38 175.34C403.3 174.51 402.8 173.87 402.19 172.63C401.58 171.38 400.68 171.71 400.69 167.88C400.71 164.04 402.05 154.38 402.27 149.63C402.48 144.88 402.18 142.54 401.99 139.38C401.79 136.21 401.67 134.21 401.07 130.63C400.48 127.04 399.51 122 398.44 117.88C397.36 113.75 396.42 110.3 394.63 105.89C392.83 101.47 390.21 95.96 387.67 91.38C385.13 86.79 381.58 81.54 379.39 78.38C377.2 75.21 376.63 74.75 374.54 72.38C372.46 70 369.43 66.66 366.9 64.13C364.37 61.59 360.84 58.42 359.38 57.14C357.91 55.86 358.54 56.69 358.13 56.46C357.96 56.6 357.8 56.74 357.64 56.88ZM249.59 136.13C251.05 135.8 252.54 135.86 253.88 136.09C255.21 136.32 256.47 136.72 257.63 137.48C258.78 138.24 260.04 139.56 260.78 140.63C261.52 141.69 261.86 142.63 262.06 143.88C262.27 145.13 262.27 146.88 262.01 148.13C261.76 149.38 261.36 150.29 260.55 151.38C259.73 152.46 258.32 153.83 257.13 154.61C255.93 155.38 254.71 155.79 253.38 156.03C252.04 156.26 250.33 156.19 249.13 156.01C247.92 155.83 247.21 155.63 246.13 154.94C245.04 154.24 243.45 152.93 242.63 151.84C241.8 150.75 241.42 149.49 241.15 148.38C240.88 147.26 240.82 146.33 241.02 145.13C241.23 143.92 241.69 142.33 242.38 141.16C243.06 139.98 243.92 138.91 245.13 138.07C246.33 137.23 248.13 136.45 249.59 136.13ZM174.59 170.38C175.42 170.23 175.79 170.18 176.63 170.3C177.46 170.42 178.71 170.71 179.63 171.09C180.54 171.48 181.44 172.07 182.13 172.62C182.81 173.17 173.07 159.67 183.71 174.38C194.35 189.08 235.28 245.79 245.96 260.88C256.64 275.96 247.45 263.67 247.79 264.88C248.13 266.08 248.19 266.92 248 268.13C247.81 269.33 247.3 271.01 246.65 272.13C246.01 273.24 245 274.13 244.13 274.81C243.25 275.49 242.5 275.9 241.38 276.21C240.25 276.52 238.63 276.8 237.38 276.69C236.13 276.58 234.97 276.14 233.88 275.54C232.78 274.95 241.76 287.99 230.81 273.13C219.87 258.26 178.97 201.67 168.19 186.38C157.41 171.08 166.49 182.63 166.14 181.38C165.79 180.13 165.99 179.71 166.1 178.88C166.2 178.04 166.18 177.46 166.77 176.38C167.35 175.29 168.82 173.24 169.63 172.38C170.43 171.51 170.8 171.52 171.63 171.18C172.45 170.85 173.75 170.52 174.59 170.38ZM552.81 170.38C553.97 170.11 554.45 170.22 555.38 170.39C556.3 170.56 557.46 170.93 558.38 171.41C559.29 171.89 560.19 172.58 560.88 173.29C561.56 173.99 562.04 174.78 562.46 175.63C562.88 176.47 563.22 177.5 563.4 178.38C563.57 179.25 563.76 179.67 563.5 180.88C563.25 182.08 572.66 170.25 561.88 185.63C551.1 201 509.95 258.09 498.83 273.13C487.7 288.16 496.2 275.21 495.13 275.82C494.05 276.42 493.38 276.62 492.38 276.74C491.38 276.86 490.33 276.88 489.13 276.53C487.92 276.18 486.15 275.38 485.13 274.64C484.1 273.91 483.55 273.09 482.99 272.13C482.44 271.16 481.98 270 481.77 268.88C481.56 267.75 481.51 266.58 481.73 265.38C481.95 264.17 472.5 276.67 483.09 261.63C493.68 246.58 534.39 190.06 545.27 175.13C556.15 160.19 547.12 172.8 548.38 172.01C549.63 171.21 551.64 170.64 552.81 170.38ZM457.11 219.88C458.36 219.86 459.4 219.94 460.63 220.53C461.85 221.11 463.54 222.4 464.47 223.38C465.4 224.35 465.82 225.38 466.21 226.38C466.6 227.38 466.82 228.25 466.81 229.38C466.8 230.5 466.65 231.92 466.15 233.13C465.65 234.33 464.75 235.68 463.78 236.63C462.82 237.57 461.57 238.35 460.38 238.8C459.18 239.25 457.83 239.37 456.63 239.33C455.42 239.29 454.21 239 453.13 238.55C452.04 238.1 450.96 237.45 450.1 236.63C449.25 235.8 448.49 234.83 447.98 233.63C447.47 232.42 447.08 230.67 447.07 229.38C447.05 228.08 447.35 227.04 447.88 225.88C448.42 224.71 449.41 223.25 450.28 222.38C451.15 221.5 451.99 221.02 453.13 220.6C454.26 220.19 455.86 219.89 457.11 219.88ZM356.67 255.38C376 255.38 411.47 255.8 423.38 256.05C435.28 256.31 426.92 256.56 428.13 256.92C429.33 257.27 429.63 257.43 430.63 258.17C431.63 258.91 433.29 260.29 434.13 261.37C434.96 262.44 435.28 263.25 435.66 264.63C436.04 266 436.19 266.71 436.43 269.63C436.67 272.54 436.9 279.85 437.1 282.13C437.3 284.4 437.45 282.88 437.63 283.26C441.63 283.78 446.29 284.3 449.63 284.83C452.96 285.36 455.25 285.88 457.63 286.44C460 287 461.17 287.24 463.88 288.19C466.58 289.14 471 290.85 473.88 292.15C476.75 293.45 478.33 294.28 481.13 296C483.92 297.72 487.47 299.9 490.63 302.46C493.78 305.03 497.27 308.31 500.07 311.38C502.86 314.44 505.09 317.21 507.39 320.88C509.69 324.54 511.92 328.5 513.85 333.38C515.77 338.25 517.77 345.17 518.94 350.13C520.11 355.08 520.52 358.21 520.86 363.13C521.2 368.04 521.06 375.38 520.96 379.63C520.86 383.88 520.77 385.04 520.27 388.63C519.76 392.21 518.83 397.25 517.94 401.13C517.05 405 516.46 407.42 514.94 411.88C513.42 416.33 511.16 422.38 508.82 427.88C506.47 433.38 503.48 439.71 500.85 444.88C498.21 450.04 495.78 454.17 493 458.88C490.23 463.58 488.91 466.17 484.2 473.13C479.49 480.08 470.27 493.21 464.76 500.63C459.25 508.04 456.2 511.58 451.16 517.63C446.12 523.67 440.66 530.13 434.54 536.88C428.42 543.63 419.86 552.54 414.45 558.13C409.05 563.71 410 562.94 402.11 570.38C394.22 577.81 373.33 597.13 367.13 602.76C360.92 608.39 365.63 603.69 364.88 604.15C364.13 603.74 367.56 607.32 362.63 602.94C357.69 598.56 342.7 584.84 335.28 577.88C327.87 570.91 323.44 566.49 318.13 561.16C312.81 555.84 307.6 550.4 303.38 545.93C299.15 541.47 297.29 539.51 292.78 534.38C288.27 529.24 281.21 521.08 276.31 515.13C271.4 509.17 267.25 503.75 263.35 498.63C259.46 493.5 257.49 491.08 252.96 484.38C248.43 477.67 240.16 464.88 236.17 458.38C232.18 451.88 231.59 450.42 229.02 445.38C226.45 440.33 223.1 433.54 220.77 428.13C218.43 422.71 216.62 417.67 215.03 412.88C213.45 408.08 212.23 403.54 211.26 399.38C210.29 395.21 209.63 391.46 209.19 387.88C208.74 384.29 208.64 382.08 208.57 377.88C208.5 373.67 208.48 366.96 208.77 362.63C209.06 358.29 209.76 354.92 210.32 351.88C210.88 348.83 211.19 347.58 212.14 344.38C213.09 341.17 214.52 336.29 216.04 332.63C217.55 328.96 219.63 325.17 221.25 322.38C222.87 319.58 224.03 318.08 225.76 315.88C227.49 313.67 229.51 311.32 231.65 309.13C233.8 306.93 235.67 304.98 238.63 302.7C241.58 300.43 246.46 297.29 249.38 295.49C252.29 293.7 253.75 293.04 256.13 291.95C258.5 290.85 261.46 289.74 263.63 288.94C265.79 288.14 266.67 287.81 269.13 287.16C271.58 286.52 274.58 285.7 278.38 285.07C282.17 284.44 287.38 283.95 291.88 283.39C292.06 282.97 292.19 284.54 292.42 282.13C292.64 279.71 292.94 271.92 293.22 268.88C293.51 265.83 293.78 265.08 294.13 263.88C294.47 262.67 294.76 262.38 295.3 261.63C295.84 260.87 296.24 260.19 297.38 259.37C298.51 258.54 300.46 257.22 302.13 256.66C303.79 256.1 298.28 256.24 307.38 256.02C316.47 255.81 337.33 255.37 356.67 255.38ZM342.13 275.13C325.13 275.13 318.56 275.11 313.63 275.4C308.69 275.69 312.73 275.34 312.51 276.88C312.28 278.41 312.34 282.04 312.26 284.63C316.88 285.85 322.52 287.22 326.13 288.29C329.73 289.36 331.46 290.07 333.88 291.03C336.29 291.99 337.13 292.16 340.63 294.04C344.13 295.91 350.88 299.64 354.88 302.26C358.88 304.89 361.38 307.29 364.63 309.8C368.04 307.24 371.17 304.58 374.88 302.13C378.58 299.67 382.63 297.2 386.88 295.06C391.13 292.92 397.08 290.56 400.38 289.28C403.67 287.99 403.96 288.03 406.63 287.34C409.29 286.65 414.56 285.71 416.38 285.13C418.19 284.56 417.43 285.33 417.52 283.88C417.61 282.42 417.12 278.88 416.92 276.38C416.78 276.13 416.65 275.88 416.51 275.63C416.21 275.54 415.92 275.45 415.63 275.36C391.13 275.28 359.13 275.12 342.13 275.13ZM168.91 293.13C169.91 292.94 171.21 292.84 172.38 293C173.54 293.16 171.25 291.48 175.88 294.1C180.5 296.72 195.65 305.69 200.13 308.7C204.6 311.7 202.16 310.97 202.75 312.13C203.34 313.28 203.59 314.42 203.65 315.63C203.72 316.83 203.59 318.17 203.15 319.38C202.71 320.58 201.82 321.98 201.02 322.88C200.23 323.77 199.32 324.28 198.38 324.75C197.43 325.22 196.33 325.55 195.38 325.71C194.42 325.86 193.54 325.81 192.63 325.67C191.71 325.53 193.81 327 189.89 324.88C185.98 322.75 173.32 315.43 169.13 312.93C164.93 310.43 165.82 310.84 164.71 309.88C163.6 308.91 162.96 307.88 162.48 307.13C162 306.38 161.98 306.13 161.81 305.38C161.64 304.63 161.44 303.58 161.45 302.63C161.45 301.67 161.57 300.55 161.85 299.63C162.13 298.7 162.66 297.77 163.13 297.06C163.59 296.35 164.08 295.84 164.63 295.35C165.17 294.86 165.66 294.47 166.38 294.1C167.09 293.73 167.91 293.31 168.91 293.13ZM556.33 293.13C557.75 292.7 558.62 292.84 559.63 292.94C560.63 293.05 561.5 293.37 562.38 293.76C563.25 294.15 564.12 294.63 564.88 295.27C565.63 295.92 566.38 296.77 566.89 297.63C567.41 298.48 567.76 299.33 567.97 300.38C568.19 301.42 568.26 302.88 568.17 303.88C568.09 304.88 567.9 305.5 567.48 306.38C567.07 307.25 567.03 307.93 565.68 309.13C564.33 310.32 563.68 310.96 559.38 313.56C555.07 316.17 543.58 322.74 539.88 324.75C536.17 326.76 538.04 325.46 537.13 325.62C536.21 325.78 535.33 325.86 534.38 325.73C533.42 325.6 532.25 325.24 531.38 324.85C530.5 324.45 529.94 324.22 529.13 323.35C528.31 322.48 527.01 320.87 526.46 319.63C525.92 318.38 525.77 317.17 525.85 315.88C525.93 314.58 526.4 313.03 526.95 311.88C527.49 310.72 528.05 309.95 529.13 308.97C530.2 307.99 529.71 308.26 533.38 306.02C537.04 303.77 547.3 297.66 551.13 295.52C554.95 293.37 554.92 293.55 556.33 293.13ZM292.38 303.38C289.88 303.42 288.92 303.46 286.38 303.79C283.83 304.12 279.88 304.73 277.13 305.36C274.38 305.99 272.5 306.58 269.88 307.57C267.25 308.56 264.13 309.86 261.38 311.3C258.63 312.74 255.75 314.5 253.38 316.2C251 317.89 248.81 319.94 247.13 321.47C245.44 323 244.71 323.6 243.26 325.38C241.8 327.15 239.86 329.72 238.38 332.14C236.89 334.56 235.4 337.5 234.35 339.88C233.3 342.25 232.75 343.88 232.07 346.38C231.39 348.88 230.8 351.5 230.27 354.88C229.74 358.25 229.22 363.33 228.9 366.63C228.57 369.92 228.37 371.96 228.3 374.63C228.23 377.29 228.2 379.67 228.46 382.63C228.72 385.58 229.26 389.19 229.87 392.38C230.48 395.56 231.08 398.17 232.13 401.71C233.17 405.25 234.92 410.32 236.13 413.63C237.33 416.94 237.5 417.51 239.38 421.58C241.25 425.64 244.18 432.04 247.38 438C250.57 443.97 253.59 449.66 258.54 457.38C263.5 465.09 271.15 476.15 277.13 484.28C283.1 492.4 287.88 498.35 294.38 506.1C300.88 513.85 310.13 524.16 316.13 530.75C322.13 537.34 325.63 540.84 330.38 545.65C335.12 550.46 339.17 554.49 344.59 559.63C350.01 564.76 359.59 573.49 362.88 576.49C366.16 579.49 363.81 577.25 364.27 577.63C364.56 577.64 364.84 577.65 365.13 577.67C370.24 573.07 374.76 569.26 380.47 563.88C386.19 558.49 393.43 551.42 399.41 545.38C405.4 539.33 411.05 533.4 416.38 527.61C421.7 521.81 427.14 515.57 431.39 510.63C435.64 505.68 437.79 503.12 441.88 497.95C445.96 492.78 451.58 485.48 455.88 479.58C460.17 473.68 464 468.1 467.63 462.56C471.25 457.02 474.44 451.92 477.63 446.35C480.81 440.78 484.06 434.62 486.72 429.13C489.38 423.63 491.78 417.96 493.58 413.38C495.38 408.79 496.5 405.08 497.52 401.63C498.54 398.17 499.11 395.71 499.7 392.63C500.29 389.54 500.8 386.25 501.04 383.13C501.29 380 501.43 378.5 501.16 373.88C500.89 369.25 500 359.93 499.41 355.38C498.82 350.82 498.42 349.39 497.63 346.55C496.83 343.71 495.75 340.81 494.63 338.33C493.5 335.86 492.21 333.76 490.88 331.68C489.54 329.6 488.4 327.89 486.63 325.84C484.85 323.79 482.4 321.29 480.2 319.38C478.01 317.46 475.86 315.92 473.47 314.38C471.09 312.83 468.3 311.29 465.91 310.13C463.52 308.96 461.76 308.25 459.12 307.38C456.48 306.5 453.4 305.53 450.07 304.88C446.74 304.22 443.37 303.62 439.13 303.45C434.88 303.28 428.67 303.52 424.63 303.86C420.58 304.2 418.46 304.6 414.88 305.49C411.29 306.39 407 307.67 403.13 309.23C399.25 310.78 394.79 313.07 391.63 314.81C388.46 316.56 386.29 318.18 384.13 319.72C381.96 321.26 381.67 321.28 378.63 324.06C375.58 326.83 370.13 332.27 365.88 336.38C365.54 336.55 365.21 336.71 364.88 336.87C364.46 336.68 365.54 338.04 363.63 336.28C361.71 334.52 356.08 328.82 353.38 326.3C350.67 323.79 349.59 322.87 347.38 321.17C345.16 319.48 343.11 317.92 340.08 316.13C337.06 314.33 332.35 311.83 329.22 310.38C326.1 308.92 324.33 308.3 321.35 307.38C318.38 306.45 314.7 305.44 311.38 304.8C308.05 304.16 304.54 303.78 301.38 303.55C298.21 303.31 294.88 303.34 292.38 303.38ZM412.94 321.38C413.26 321.46 413.59 321.54 413.92 321.63C413.97 322.04 414.79 321.78 414.07 322.88C413.36 323.97 410.58 326.77 409.63 328.22C408.67 329.68 408.47 302.85 408.35 331.63C408.22 360.4 408.97 472.33 408.89 500.88C408.81 529.42 408.97 501.74 407.88 502.88C406.79 504.01 406.67 503.31 402.38 507.7C398.08 512.08 386.42 524.74 382.13 529.19C377.83 533.63 377.79 533.43 376.63 534.36C375.46 535.29 376.67 535.26 375.13 534.75C373.58 534.24 370.21 533.02 367.38 531.29C364.54 529.56 365.49 530.82 358.13 524.38C350.78 517.93 329.5 498.18 323.25 492.63C317 487.07 321.35 491.37 320.63 491.05C319.9 490.74 319.4 490.59 318.88 490.73C318.35 490.87 318.14 490.93 317.47 491.88C316.8 492.82 315.74 494.9 314.88 496.41C314.54 496.41 314.21 496.4 313.88 496.39C313.66 496.05 313.31 495.88 313.23 495.38C313.15 494.87 313.06 494.25 313.39 493.38C313.72 492.5 313.36 492.08 315.23 490.13C317.09 488.17 321.78 484.25 324.57 481.63C327.35 479 330.56 475.83 331.93 474.38C333.31 472.92 332.63 486.42 332.82 472.88C333 459.33 332.98 419.71 333.06 393.13C332.25 392.96 340.52 392.76 330.63 392.64C320.73 392.51 283.37 392.33 273.66 392.38C263.95 392.42 272.92 392.42 272.38 392.92C271.83 393.43 271.46 393.44 270.38 395.41C269.29 397.38 266.88 403.12 265.88 404.72C264.88 406.31 264.88 404.89 264.38 404.98C264.27 404.53 263.94 404.48 264.06 403.63C264.17 402.77 264.54 401.29 265.07 399.88C265.61 398.46 266.1 397.1 267.27 395.13C268.45 393.15 270.32 390.24 272.13 388.05C273.93 385.85 275.71 384.2 278.13 381.94C280.54 379.68 284.13 375.66 286.63 374.5C289.13 373.33 283.08 374.87 293.13 374.95C303.17 375.03 337.1 375.19 346.88 374.97C356.65 374.75 350.5 374.13 351.75 373.63C353 373.12 353.65 372.6 354.38 371.95C355.1 371.3 355.54 370.48 356.13 369.74C356.46 369.79 356.79 369.83 357.12 369.88C357.21 370.21 357.3 370.54 357.39 370.88C357.23 371.63 357.55 371.79 356.9 373.13C356.24 374.46 354.05 359.88 353.45 378.88C352.85 397.88 352.88 468.54 353.31 487.13C353.73 505.71 352.98 487.52 355.99 490.38C359 493.23 367.44 500.8 371.38 504.26C375.31 507.72 377.67 509.58 379.63 511.11C381.58 512.65 381.96 512.67 383.13 513.45C383.46 513.51 383.8 513.57 384.13 513.63C384.31 513.38 384.48 513.13 384.65 512.88C384.67 512.04 384.7 537.88 384.71 510.38C384.73 482.88 384.6 375.21 384.73 347.88C384.87 320.54 383.72 348.08 385.53 346.38C387.34 344.67 391.35 341.58 395.61 337.63C399.88 333.67 408.24 325.37 411.13 322.66C414.01 319.95 412.33 321.8 412.94 321.38ZM311.44 333.63C314.11 331.28 310.14 331.04 312.88 333.75C315.61 336.46 322.86 344.5 327.85 349.88C328 350.21 328.14 350.54 328.28 350.88C328.19 351.21 328.1 351.54 328.01 351.88C327.39 352.54 328.29 351.75 326.15 353.88C324 356 317.38 362.48 315.13 364.64C312.87 366.81 313.46 366.13 312.63 366.87C312.29 366.99 311.96 367.1 311.63 367.22C310.88 366.58 311.79 367.86 309.38 365.31C306.96 362.76 299.39 354.54 297.13 351.92C294.86 349.31 296.22 350.39 295.76 349.63C296.13 349.02 294.26 350.48 296.88 347.82C299.49 345.15 308.78 335.97 311.44 333.63ZM435.66 353.88C436.37 353.73 437.46 353.69 438.13 353.76C438.79 353.84 439.12 354.01 439.63 354.32C440.13 354.63 440.7 355.03 441.13 355.63C441.57 356.22 442.04 357.17 442.25 357.88C442.46 358.58 442.49 359.17 442.4 359.88C442.31 360.58 442.03 361.51 441.7 362.13C441.36 362.74 440.93 363.15 440.38 363.57C439.82 363.99 439.08 364.46 438.38 364.64C437.67 364.81 436.91 364.83 436.13 364.62C435.34 364.41 434.3 363.87 433.69 363.38C433.08 362.88 432.83 362.38 432.47 361.63C432.11 360.88 431.66 359.54 431.51 358.88C431.37 358.21 431.44 358.08 431.59 357.63C431.74 357.17 432.02 356.63 432.4 356.13C432.79 355.62 433.33 355 433.88 354.62C434.42 354.25 434.96 354.02 435.66 353.88ZM436.32 377.63C437.4 377.52 438.57 377.71 439.63 378.09C440.68 378.46 441.77 379.03 442.63 379.87C443.48 380.71 444.35 382.21 444.77 383.13C445.18 384.04 445.15 384.5 445.13 385.38C445.12 386.25 445.06 387.38 444.68 388.38C444.29 389.38 443.52 390.6 442.84 391.38C442.17 392.15 441.49 392.59 440.63 393.03C439.76 393.46 438.79 393.94 437.63 393.98C436.46 394.01 434.67 393.61 433.63 393.24C432.58 392.88 432.06 392.48 431.38 391.79C430.69 391.1 429.91 389.99 429.5 389.13C429.08 388.26 428.97 387.5 428.9 386.63C428.83 385.75 428.85 384.75 429.06 383.88C429.28 383 429.53 382.24 430.21 381.38C430.88 380.51 432.11 379.33 433.13 378.7C434.14 378.08 435.23 377.73 436.32 377.63ZM73.42 381.88C90.71 381.86 156.8 382.34 174.13 382.59C191.45 382.83 176.33 382.9 177.38 383.34C178.42 383.78 179.49 384.34 180.38 385.22C181.26 386.11 182.2 387.39 182.71 388.63C183.22 389.86 183.52 391.25 183.44 392.63C183.36 394 182.75 395.77 182.24 396.88C181.73 397.98 181.19 398.56 180.38 399.28C179.56 400 178.5 400.75 177.38 401.21C176.25 401.67 190.88 402.02 173.63 402.05C156.38 402.08 91 401.63 73.88 401.41C56.75 401.2 71.93 401.23 70.88 400.77C69.82 400.3 68.51 399.61 67.57 398.63C66.63 397.64 65.73 396 65.24 394.88C64.76 393.75 64.64 393 64.65 391.88C64.65 390.75 64.85 389.27 65.26 388.13C65.67 386.98 66.27 385.92 67.13 385.02C67.98 384.12 69.33 383.23 70.38 382.7C71.42 382.18 56.12 381.89 73.42 381.88ZM639.39 381.88C656.34 381.76 653.21 381.75 656.63 381.95C660.04 382.15 658.88 382.5 659.88 383.05C660.88 383.61 661.93 384.55 662.63 385.27C663.32 385.99 663.66 386.57 664.04 387.38C664.41 388.18 664.74 389.21 664.9 390.13C665.05 391.04 665.07 392 664.95 392.88C664.84 393.75 664.54 394.58 664.2 395.38C663.85 396.17 663.38 397 662.91 397.63C662.44 398.25 662.09 398.62 661.38 399.15C660.66 399.68 659.46 400.43 658.63 400.79C657.79 401.16 673.54 401.16 656.38 401.36C639.21 401.57 573.08 402.08 555.63 402.02C538.17 401.95 552.75 401.5 551.63 400.99C550.5 400.48 549.63 399.74 548.88 398.97C548.12 398.2 547.56 397.35 547.12 396.38C546.69 395.4 546.31 394.38 546.26 393.13C546.22 391.88 546.44 390.13 546.87 388.88C547.3 387.63 548.06 386.5 548.83 385.63C549.61 384.75 550.52 384.12 551.52 383.63C552.53 383.13 540.23 382.95 554.88 382.65C569.52 382.36 622.43 381.99 639.39 381.88ZM309.74 401.38C310.12 401.52 308.14 398.91 310.88 401.82C313.61 404.74 321.04 413.19 326.12 418.88C326.03 419.21 325.95 419.54 325.86 419.88C325.22 420.54 326.16 419.7 323.95 421.88C321.75 424.05 315.01 430.69 312.63 432.9C310.24 435.11 310.63 434.4 309.63 435.16C309.04 434.79 309.31 435.48 307.88 434.06C306.44 432.64 303.31 429.13 301.02 426.63C298.72 424.12 295.38 420.5 294.13 419C292.87 417.5 293.72 418.08 293.51 417.63C294.12 416.79 292.62 417.83 295.32 415.13C298.02 412.42 304.93 405.96 309.74 401.38ZM436.56 403.13C436.91 403.23 437.27 403.34 437.63 403.45C438.38 404.22 437.4 403.1 439.88 405.75C442.35 408.41 450.26 416.9 452.46 419.38C454.66 421.85 452.87 420.21 453.08 420.63C452.68 421.25 453.87 420.45 451.88 422.51C449.88 424.57 443.5 430.71 441.13 433C438.75 435.28 438.42 435.6 437.63 436.22C436.83 436.84 436.79 436.55 436.38 436.71C435.76 436.27 437.03 437.97 434.53 435.38C432.02 432.78 423.7 423.83 421.35 421.13C419 418.42 420.72 419.79 420.41 419.13C420.56 418.79 420.72 418.46 420.87 418.13C422.04 416.95 421.76 417.1 424.38 414.6C426.99 412.1 432.5 406.95 436.56 403.13ZM263.87 414.13C264.31 414.05 265 414.15 265.38 414.44C265.75 414.73 266.05 415.39 266.13 415.88C266.2 416.36 266.07 416.98 265.82 417.38C265.57 417.77 265.03 418.11 264.63 418.23C264.22 418.34 263.75 418.36 263.38 418.05C263 417.74 262.46 416.9 262.35 416.38C262.25 415.85 262.5 415.25 262.75 414.88C263 414.5 263.44 414.2 263.87 414.13ZM213.95 466.13C214.91 465.99 215.8 465.95 216.88 466.18C217.95 466.4 219.38 466.91 220.38 467.49C221.37 468.06 222.19 468.89 222.82 469.63C223.45 470.36 223.81 471.04 224.15 471.88C224.49 472.71 224.78 473.67 224.88 474.63C224.98 475.58 225 476.58 224.76 477.63C224.52 478.67 224 479.96 223.45 480.88C222.9 481.79 231.49 475.82 221.48 483.13C211.47 490.43 173.56 517.62 163.38 524.71C153.19 531.81 161.38 525.53 160.38 525.71C159.38 525.89 158.54 526.03 157.38 525.78C156.21 525.53 154.38 524.77 153.38 524.21C152.38 523.66 152.01 523.3 151.38 522.46C150.74 521.61 149.93 520.39 149.56 519.13C149.2 517.86 149.02 516.21 149.17 514.88C149.33 513.54 149.84 512.23 150.49 511.13C151.15 510.02 143.64 515.22 153.13 508.24C162.61 501.26 197.71 476.14 207.38 469.27C217.04 462.4 210.03 467.54 211.13 467.01C212.22 466.49 212.99 466.26 213.95 466.13ZM512.97 466.13C514.01 466.02 515.14 465.99 516.38 466.32C517.61 466.64 510.38 461.1 520.38 468.08C530.38 475.05 566.6 500.97 576.38 508.15C586.15 515.32 578.32 509.92 579 511.13C579.68 512.33 580.28 514 580.46 515.38C580.63 516.75 580.44 518.17 580.03 519.38C579.62 520.58 578.84 521.7 577.98 522.63C577.12 523.55 575.89 524.41 574.88 524.94C573.86 525.47 572.88 525.69 571.88 525.81C570.88 525.93 569.87 525.85 568.88 525.65C567.88 525.45 576.01 531.66 565.93 524.63C555.84 517.59 518.32 490.7 508.38 483.45C498.43 476.2 506.82 481.97 506.25 481.13C505.68 480.28 505.24 479.29 504.96 478.38C504.69 477.46 504.58 476.54 504.59 475.63C504.59 474.71 504.49 474.04 505 472.88C505.5 471.71 506.78 469.61 507.64 468.63C508.49 467.64 509.24 467.37 510.13 466.95C511.01 466.53 511.93 466.23 512.97 466.13ZM246.09 535.63C247.3 535.42 248.33 535.53 249.38 535.76C250.42 535.99 251.48 536.45 252.38 537.01C253.27 537.57 254.11 538.4 254.72 539.13C255.33 539.85 255.7 540.54 256.05 541.38C256.39 542.21 256.69 543.17 256.78 544.13C256.88 545.08 256.85 546.08 256.61 547.13C256.36 548.17 255.82 549.46 255.3 550.38C254.79 551.29 272.84 535.24 253.52 552.63C234.2 570.01 158.98 637.32 139.38 654.69C119.77 672.07 137.13 656.41 135.88 656.9C134.63 657.39 133.21 657.66 131.88 657.64C130.54 657.62 129.04 657.27 127.88 656.77C126.71 656.27 125.68 655.4 124.9 654.63C124.13 653.85 123.65 653.21 123.22 652.13C122.79 651.04 122.34 649.46 122.33 648.13C122.32 646.79 122.65 645.33 123.16 644.13C123.66 642.92 105.88 658.5 125.38 640.89C144.87 623.28 220.67 555.77 240.13 538.46C259.58 521.14 241.13 537.45 242.13 536.98C243.12 536.51 244.88 535.83 246.09 535.63ZM481.34 535.63C482.51 535.6 484.28 535.67 485.63 536.13C486.97 536.58 469.87 521.13 489.41 538.38C508.95 555.62 583.45 622.08 602.88 639.58C622.3 657.08 605.25 642.2 605.95 643.38C606.65 644.55 606.95 645.42 607.09 646.63C607.23 647.83 607.23 649.29 606.81 650.63C606.4 651.96 605.5 653.58 604.59 654.63C603.68 655.67 602.54 656.39 601.38 656.9C600.21 657.41 598.88 657.67 597.63 657.69C596.38 657.7 595.02 657.41 593.88 656.98C592.73 656.55 610.36 672.48 590.77 655.13C571.17 637.77 495.75 570.33 476.31 552.88C456.88 535.42 474.72 551.21 474.18 550.38C473.64 549.54 473.32 548.79 473.07 547.88C472.82 546.96 472.69 545.83 472.7 544.88C472.71 543.92 472.81 543.04 473.14 542.13C473.46 541.21 474.11 540.14 474.65 539.38C475.19 538.61 475.71 538.06 476.38 537.54C477.04 537.03 477.8 536.6 478.63 536.29C479.45 535.97 480.18 535.65 481.34 535.63ZM307.55 595.63C308.55 595.44 309.24 595.5 310.13 595.64C311.01 595.79 312.08 596.13 312.88 596.5C313.67 596.87 314.3 597.31 314.92 597.88C315.54 598.44 316.17 599.21 316.61 599.88C317.06 600.54 317.33 601.04 317.59 601.88C317.84 602.71 318.22 603.54 318.12 604.88C318.02 606.21 320.84 603.5 316.99 609.88C313.14 616.25 299.06 637.27 295.04 643.13C291.02 648.98 293.78 644.46 292.88 644.99C291.97 645.53 290.67 646.08 289.63 646.34C288.58 646.61 287.67 646.68 286.63 646.58C285.58 646.48 284.49 646.36 283.38 645.74C282.26 645.13 280.78 643.89 279.92 642.88C279.05 641.86 278.53 640.88 278.19 639.63C277.86 638.38 277.77 636.67 277.91 635.38C278.06 634.08 276.88 635.54 279.06 631.88C281.24 628.21 287.31 618.83 290.99 613.38C294.67 607.92 298.93 601.89 301.12 599.13C303.31 596.36 303.05 597.34 304.13 596.76C305.2 596.17 306.55 595.81 307.55 595.63ZM420.07 595.63C421.15 595.41 421.57 595.53 422.38 595.68C423.18 595.82 424.04 596.09 424.88 596.48C425.71 596.87 426.71 597.48 427.38 598C428.04 598.53 426.48 596.23 428.89 599.63C431.31 603.02 438.24 612.96 441.87 618.38C445.5 623.79 449.02 629.21 450.67 632.13C452.32 635.04 451.66 634.58 451.78 635.88C451.9 637.17 451.84 638.58 451.38 639.88C450.93 641.17 449.9 642.66 449.06 643.63C448.23 644.59 447.32 645.18 446.38 645.66C445.43 646.14 444.38 646.39 443.38 646.52C442.38 646.65 441.33 646.6 440.38 646.44C439.42 646.29 438.6 646.14 437.63 645.59C436.65 645.03 438.64 649.04 434.51 643.13C430.38 637.21 416.64 616.04 412.86 610.13C409.08 604.21 412.06 608.46 411.83 607.63C411.59 606.79 411.34 606.29 411.45 605.13C411.55 603.96 411.72 601.99 412.46 600.63C413.2 599.26 414.61 597.78 415.88 596.95C417.14 596.11 418.99 595.84 420.07 595.63ZM363.14 624.63C364.02 624.43 364.63 624.41 365.38 624.45C366.12 624.5 366.58 624.44 367.63 624.9C368.67 625.36 370.53 626.22 371.63 627.21C372.72 628.21 373.64 629.47 374.21 630.88C374.78 632.28 374.91 624.46 375.03 635.63C375.15 646.79 375.23 686.75 374.91 697.88C374.6 709 373.77 701.29 373.14 702.38C372.51 703.46 371.95 703.78 371.12 704.38C370.28 704.97 369.21 705.59 368.13 705.93C367.04 706.27 365.83 706.47 364.63 706.43C363.42 706.39 361.88 706.01 360.88 705.69C359.88 705.38 359.3 705.01 358.63 704.54C357.95 704.07 357.44 703.78 356.81 702.88C356.17 701.97 355.22 700.29 354.82 699.13C354.42 697.96 354.39 701.46 354.39 695.88C354.39 690.29 354.78 675.88 354.81 665.63C354.83 655.38 354.44 640.21 354.54 634.38C354.65 628.54 355.05 631.63 355.44 630.63C355.82 629.63 356.06 629.21 356.84 628.38C357.62 627.54 359.07 626.25 360.13 625.62C361.18 625 362.27 624.82 363.14 624.63Z"/></svg>`;
+
+const $ = s => document.querySelector(s);
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const store = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+let settings = Object.assign({pal:'rosa', custom:[], speed:.5, size:1, spots:.35, drops:.35, loop:true, vol:.75, tempo:1, zen:false}, load('rv-set')||{});
+if(!Array.isArray(settings.custom)) settings.custom=[];
+const saveSettings = () => store('rv-set', settings);
+document.title = NOMBRE + ' · sudoku';
+document.querySelectorAll('.nm').forEach(e=>e.textContent=NOMBRE);
+document.querySelectorAll('.logo').forEach(e=>e.innerHTML=LOGO);
+
+let toastT=null;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2600); }
+
+/* ================= FRASES (chistes internos) =================
+   Edita, agrega o borra libremente. Se eligen al azar sin repetir seguido. */
+const FRASES = {
+  error: [
+    'WAJAJAJAJA', 'esa no iba ahí,,..,', 'libertad de acción (pero no tanta)', 'casi,,, (no)',
+    'SI EL DESTINO NO LO QUISO ASÍ POR ALGO SERÁ,,,,,,', 'am sory, cruzaste la línea', 'lo funan,,..',
+    'la intención es lo q vale,,...', 'ese número no tiene cara de ir ahí', 'no le cuentes A NADIE,,',
+    'danggg,,...', 'xupalla', 'NO LES GUSTA NADA,,,,,,', 'q lata,,..,',
+    // del 2º chat
+    'pipipipi 🥲', 'si dios quiere,,, (no quiere)', 'rosado vergüenza 🧍‍♂️', 'no te creo, pero confío 🫂',
+    'el proceso no se juzga,,,', 'ese número no tiene cara de ir ahí 🧍‍♂️', '🧍‍♂️', 'xupalla 😖', 
+  ],
+  racha: [
+    '¿pausa activa? (ver reels)',
+    'notecansestodavia', 'ya baaaaastaaaa, inyéctate neurobionta,,,', 'respira,,, es solo un sudoku (no la tesis)',
+    'PERO NO SE ESTRESE PO MIJITA SI NO ES TAN DIFÍCIL',
+    // del 2º chat
+    'mi segundo nombre es paz,,, (dicen) 🧘🏻', 'es q yo ya perdí la cordura hace rato 😵‍💫', 'espacio limpio, mente trankila. ommmm 🧘🏻',
+    'muxa libreta poca tesi,,, 🧍‍♂️', 'soy un niño ipad,,, el primer paso es reconocerlo',
+  ],
+  pista: [
+    'no le cuentes A NADIE,, va a arruinar tu reputación', 'OTORGO información. usted ve qué hace con eso,,,,',
+    'te prendo otra velita 🕯️', 'puro atrape,,,',
+     'tú q sabes todo,,, (casi)',
+    // del 2º chat
+    'te leí la mente,,..', 'pista n° {n} 🤓☝🏻',
+  ],
+  linea: [
+    'vamos xileee', 'se logrooo', 'una wea menos', 'SE HIZOOO', 'petacular', 'ñam ñam', 'CONCENTRAÇAO',
+    'confío en uste', 'vei si la vai a lograr', 'puro atrape', 'muejejeje', 'éxito muakis',
+    // del 2º chat
+    'ENFASI', 'KIZAZO', 'SEISINCO', 'una fila más es una menos', 'ESO MIERDA', 'dios plan 🙏🏻', 'tiki taka', 'ñam ñam 🫦', 'muejejeje 🫦',
+  ],
+  gana: [
+    'tesistavenganza: 1 · sudoku: 0', 'con esta van 20 velitas encendidas 🕯️', 'te sigo debiendo un ramo de porotos,,,',
+    'victoria x hoy', 'rosadovenganza: sodukista profesional de tiempo completo',
+    'quien es más loke: la q resuelve o el q hizo el sudoku',
+    // del 2º chat
+    '¿crees que en Júpiter haya otra encuadernadora como tú? yo no creo', 'rosadovenganza no descansa,,..,',
+    'casada cn la tesis, prontamente divorciada,,,', 'no te creía, pero confiaba 🫂', ' PECtacular 🫦',
+  ],
+  rapido: ['¿y uste no estaba TRABAJANDO? (en la tesis)', 'tan letal', 'debe correr más rápido q la xuxa', 'hiperfoco nivel: libreta 🤓☝🏻'],
+  lento: ['paciencia tengo,,,,,', 'lo weno viene de a poco,,..', 'nunca es innecesaria (la siesta entre medio)', 'domingo del señor/atrape,,, 🙏🏻'],
+  tinta: ['oye esa tinta no es gratis,,,', 'ya po, la tesis,,...', 'pausa activa (ver tinta)', 'mañana me toca marmolar,,,',
+    'me estoy convirtiendo en papel,,.. 😵‍💫'],
+  pausa: ['ya oka me keo CALLADITO,,,,', 'silencio de biblioteca (a dormir)', 'shhh,,, toi enfocao SUPUESTAMENTE', 'why sundays are so depressing,,,'],
+  noche: ['anda a dormites,,,', 'libertad de acción,,, (pero DUÉRMETE)', 'k aparezcan pulgas en tus sueños',
+    'pausa activa a las 3 de la mañana 🤨', 'COMO VAMOS A TENER Q DORMIR TODOS LOS DIAAS???'],
+  tapa: ['edición limitada (1 de 1)', 'encuadernación artesanal de números', 'v de vendetta',
+    'notecansestodavia', 'páginas de queso no incluidas', 'la OCTAVA,,, (pero esta es pa usté)',
+    'rosadovenganza no descansa,,..,', 'mini libreta cn mini números'],
+  logo: ['v de vendetta 🖤', 'besito en la frente muakis', 'x cada vez que veas ESTO m debes sinco luka,,,,', 'rosao x q vosai :3',
+    'PQ SOI UN SER DE AMOR 🫀', 'q ganas de ser una planta, compañero 🌱', '🫦'],
+  // mensajito que aparece a lo random (a veces nunca, a veces al tiro, a veces después de una hora)
+  mensajito: ['Si ves esto, mándame un mensajito po, no seai así,,,,', 'Oye, acuérdate de mí po, ingrata',
+    '¿Y? ¿Cuándo me hablai? 🧍‍♂️', 'Este mensaje se autodestruye si no me escribes,,,,',
+    'Hola, soy el sudoku. Dice el Pedro que le hables,,,,', 'Ya po, un mensajito nomás, no cuesta na 🫂',
+    'Te estoy mirando desde el código,,,, escríbeme', 'Libertad de acción,,,, (pero háblame)'],
+  // texto chiquito de la pantallita "¿segura que no quieres guardar la canción??"
+  manip: ['(no es manipulación emocional)', '(si uno sabe y es consciente de la manipulación no es taan manipulación)',
+    '(SI LO HAGO COMO UNA HUMORADA TAMPOCO ME VUELVE MANIPULADOR SABI???)', '(lo tomé como manipulación emocional,,..)'],
+};
+const _last = {};
+function frase(k, vars={}){
+  const arr = FRASES[k]; if(!arr || !arr.length) return '';
+  let i; do { i = Math.floor(Math.random()*arr.length); } while(arr.length>1 && i===_last[k]);
+  _last[k]=i; return arr[i].replace(/\{(\w+)\}/g,(_,v)=>vars[v]??'');
+}
+
+/* ---------- colores ---------- */
+const DIG = [null,'#d6336c','#e8590c','#b8860b','#2b8a3e','#0c8599','#1c5fd6','#7048e8','#ae3ec9','#3a3340'];
+const PALETTES = {
+  rosa:     {name:'Rosa',      c:['#ee5a9b','#ff9cc8','#f7d23e','#4cb8e6'], s:'#151217', v:'#f7d23e'},
+  coral:    {name:'Coral',     c:['#f06048','#3cb6e8','#f5dc3a','#f28db8'], s:'#141414', v:'#2f7fd6'},
+  laguna:   {name:'Laguna',    c:['#28b3c4','#35c08a','#f0e04a','#2a78c8'], s:'#e8486a', v:'#14324a'},
+  primavera:{name:'Primavera', c:['#38c2b0','#e85a7a','#2a8fd9','#f1e04c'], s:'#1d6b4f', v:'#f6a6c8'},
+  lavanda:  {name:'Lavanda',   c:['#8e5bd0','#c5a0ee','#6b3fb3','#f3d03c'], s:'#1b1530', v:'#2b9c6a'},
+  noche:    {name:'Tinta',     c:['#1b1820','#3a2f4a','#d6336c','#efe4d0'], s:'#f7d23e', v:'#4cb8e6'},
+  arena:    {name:'Arena',     c:['#e9d8b8','#c98b5a','#7a9e9f','#f2efe6'], s:'#3b2a20', v:'#c2543f'},
+};
+/* tintas tipo acrílico */
+const ACRYLICS = [
+  ['Magenta','#d6246e'],['Rosa chicle','#f48fb1'],['Rosa pálido','#f7c6d9'],['Rojo cadmio','#d7263d'],['Coral','#f2654a'],['Naranja','#f28c28'],
+  ['Amarillo cadmio','#f7c518'],['Amarillo limón','#f2e24b'],['Ocre','#c98b2b'],['Verde esmeralda','#1e9e6a'],['Verde menta','#7fd6b4'],['Verde oliva','#6b7a2e'],
+  ['Turquesa','#1fb5b5'],['Cian','#33b5e5'],['Azul cobalto','#1d5fc4'],['Ultramar','#2b3a9e'],['Lavanda','#b79ce6'],['Violeta','#6f3cb4'],
+  ['Ciruela','#7a2856'],['Dorado','#c9a24a'],['Sepia','#6b4a33'],['Gris payne','#4a5560'],['Negro marfil','#17141a'],['Blanco titanio','#f4efe6'],
+];
+/* ---------- desbloqueos: se ganan terminando libretas (se guarda en el navegador) ---------- */
+let PROGRESS = Object.assign({libretas:0}, load('rv-progress')||{});
+const saveProgress = () => store('rv-progress', PROGRESS);
+// tintas que vienen de partida; el resto se desbloquea de a 2 por libreta, en este orden
+const INK_START = ['#d6246e','#f48fb1','#f7c518','#1fb5b5','#33b5e5','#6f3cb4','#17141a','#f4efe6'];
+const INK_ORDER = ['#f2654a','#1e9e6a','#b79ce6','#d7263d','#f2e24b','#1d5fc4','#f7c6d9','#f28c28',
+                   '#7fd6b4','#c98b2b','#2b3a9e','#7a2856','#c9a24a','#6b7a2e','#6b4a33','#4a5560'];
+const inkAt = h => INK_START.includes(h) ? 0 : Math.floor(INK_ORDER.indexOf(h)/2)+1;
+const COMBS = [
+  {id:'recto',   name:'Recto',   at:0},
+  {id:'fino',    name:'Fino',    at:1},
+  {id:'zigzag',  name:'Zigzag',  at:3},
+  {id:'ola',     name:'Ola',     at:5},
+  {id:'espiral', name:'Espiral', at:7},
+  {id:'corazon', name:'Corazón', at:10},
+];
+function unlocksAt(n){
+  const inks=ACRYLICS.filter(([,h])=>inkAt(h)===n).map(([name])=>'tinta '+name);
+  const combs=COMBS.filter(c=>c.at===n).map(c=>'peine '+c.name);
+  return [...inks,...combs];
+}
+const hex = c => [1,3,5].map(j=>parseInt(c.slice(j,j+2),16)/255);
+const lum = h => { const [r,g,b]=hex(h); return .3*r+.59*g+.11*b; };
+function getPal(){
+  if(settings.pal==='custom' && settings.custom.length){
+    const cs=settings.custom.slice(), sorted=cs.slice().sort((a,b)=>lum(a)-lum(b));
+    return {name:'Mi tanque', c:cs, s:sorted[0], v:sorted[sorted.length-1]};
+  }
+  return PALETTES[settings.pal]||PALETTES.rosa;
+}
+
+/* ---------- azar con semilla ---------- */
+function rng(seed){ let a=seed>>>0; return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const pick = (r,arr) => arr[Math.floor(r()*arr.length)];
+const shuffleR = (r,a) => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const newSeed = () => (Math.random()*4294967295)>>>0;
+
+/* ---------- geometría ---------- */
+const RI=[],CI=[],BI=[];
+for(let i=0;i<81;i++){ RI[i]=Math.floor(i/9); CI[i]=i%9; BI[i]=Math.floor(RI[i]/3)*3+Math.floor(CI[i]/3); }
+const rowCells = r => Array.from({length:9},(_,c)=>r*9+c);
+const colCells = c => Array.from({length:9},(_,r)=>r*9+c);
+const boxCells = b => Array.from({length:9},(_,k)=>(Math.floor(b/3)*3+Math.floor(k/3))*9+(b%3)*3+k%3);
+const PEERS = Array.from({length:81},(_,i)=>new Set([...rowCells(RI[i]),...colCells(CI[i]),...boxCells(BI[i])]));
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* ---------- generador de sudokus ---------- */
+const DIFFS = {facil:{name:'Fácil',holes:38}, medio:{name:'Medio',holes:47}, dificil:{name:'Difícil',holes:54}};
+function popc(m){ let n=0; while(m){ m&=m-1; n++; } return n; }
+function countSolutions(g0, limit){
+  const g=g0.slice(), rows=Array(9).fill(0), cols=Array(9).fill(0), boxes=Array(9).fill(0);
+  for(let i=0;i<81;i++){ const v=g[i]; if(v){ const bit=1<<v; if((rows[RI[i]]|cols[CI[i]]|boxes[BI[i]])&bit) return 0; rows[RI[i]]|=bit; cols[CI[i]]|=bit; boxes[BI[i]]|=bit; } }
+  let count=0;
+  (function rec(){
+    let best=-1, bm=0, bn=10;
+    for(let i=0;i<81;i++) if(!g[i]){ const m=~(rows[RI[i]]|cols[CI[i]]|boxes[BI[i]])&0x3FE, n=popc(m); if(n<bn){ bn=n; best=i; bm=m; if(!n) return; } }
+    if(best<0){ count++; return; }
+    const r=RI[best], c=CI[best], b=BI[best];
+    for(let d=1;d<=9;d++){ const bit=1<<d; if(!(bm&bit)) continue;
+      g[best]=d; rows[r]|=bit; cols[c]|=bit; boxes[b]|=bit; rec();
+      rows[r]&=~bit; cols[c]&=~bit; boxes[b]&=~bit; g[best]=0;
+      if(count>=limit) return; }
+  })();
+  return count;
+}
+function fullGrid(){
+  const g=Array(81).fill(0);
+  const ok=(i,d)=>{ for(const p of PEERS[i]) if(g[p]===d) return false; return true; };
+  (function rec(i){ if(i===81) return true; for(const d of shuffle([1,2,3,4,5,6,7,8,9])) if(ok(i,d)){ g[i]=d; if(rec(i+1)) return true; } g[i]=0; return false; })(0);
+  return g;
+}
+function makePuzzle(holes){
+  const sol=fullGrid(), puz=sol.slice(); let removed=0;
+  for(const i of shuffle([...Array(81).keys()])){
+    if(removed>=holes) break;
+    const bak=puz[i]; puz[i]=0;
+    if(countSolutions(puz,2)!==1) puz[i]=bak; else removed++;
+  }
+  return {puz, sol};
+}
+
+/* ---------- canciones generativas ----------
+   Cada fila del tablero es un compás de 9/8 (3 pulsos de tresillo):
+   las 9 casillas caen exactas en la grilla, el bajo siempre en el 1.
+   Cada canción sale de una semilla: escala, tonalidad, progresión,
+   tempo, instrumentos y textura; siempre suave, etérea y melancólica. */
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+/* m: en qué momentos del día puede sonar cada escala
+   (m = mañana 6–12, t = tarde 12–19, n = noche 19–24, d = madrugada 0–6) */
+const SCALES = [
+  {s:[0,3,5,7,10],     p:'aeol',  m:'tnd'},  // pentatónica menor
+  {s:[0,2,3,7,9],      p:'dor',   m:'mtn'},  // kumoi
+  {s:[0,2,3,5,7,10],   p:'aeol',  m:'tnd'},  // menor hexatónica
+  {s:[0,2,4,7,9],      p:'maj',   m:'mt'},   // pentatónica mayor
+  {s:[0,2,4,6,7,11],   p:'lyd',   m:'mt'},   // lidia flotante
+  {s:[0,2,4,7,9,11],   p:'hex',   m:'mtn'},  // mayor hexatónica
+  {s:[0,3,5,7,10],     p:'dor',   m:'tn'},
+  {s:[0,2,3,5,7,9,10], p:'dor',   m:'tn'},   // dórica completa
+  {s:[0,1,5,7,10],     p:'insen', m:'nd'},   // in-sen (japonesa, oscura y suspendida)
+  {s:[0,2,3,7,8],      p:'hira',  m:'nd'},   // hirajoshi (japonesa, melancólica)
+];
+/* cómo suena cada momento del día */
+const MOODS = {
+  m: {name:'de mañana',    bpm:[70,88], root:[52,59], tim:['bell','kalimba','marimba','pluck','glass','felt'], tex:['wind','none','rain','wind'], rev:[2.6,4]},
+  t: {name:'de tarde',     bpm:[64,84], root:[50,57], tim:['bell','glass','kalimba','felt','pluck','marimba','breath'], tex:['wind','rain','drone','none'], rev:[3,5]},
+  n: {name:'de noche',     bpm:[60,76], root:[48,55], tim:['glass','felt','breath','bell','kalimba','pluck'], tex:['drone','wind','rain','drone'], rev:[3.8,5.6]},
+  d: {name:'de madrugada', bpm:[54,66], root:[47,53], tim:['glass','felt','breath','bell'], tex:['drone','rain','drone','wind'], rev:[4.5,6.5]},
+};
+const moodNow = (h=new Date().getHours()) => h>=6&&h<12 ? 'm' : h>=12&&h<19 ? 't' : h>=19 ? 'n' : 'd';
+const CHORD = {m:[0,3,7,14], M:[0,4,7,14], '5':[0,7,12,19], s:[0,5,7,12]};
+const PROGS = {
+  aeol:[[[0,'m'],[8,'M'],[3,'M'],[10,'M']],[[0,'m'],[5,'m'],[8,'M'],[7,'m']],[[8,'M'],[10,'M'],[0,'m'],[0,'m']],[[0,'m'],[3,'M'],[10,'M'],[8,'M']]],
+  dor: [[[0,'m'],[5,'M'],[0,'m'],[5,'M']],[[0,'m'],[10,'M'],[5,'M'],[0,'m']],[[3,'M'],[5,'M'],[0,'m'],[0,'m']]],
+  maj: [[[0,'M'],[4,'m'],[9,'m'],[5,'M']],[[5,'M'],[0,'M'],[9,'m'],[7,'M']],[[9,'m'],[5,'M'],[0,'M'],[7,'M']],[[0,'M'],[2,'m'],[5,'M'],[0,'M']]],
+  lyd: [[[0,'M'],[2,'M'],[0,'M'],[2,'M']],[[0,'M'],[7,'M'],[2,'M'],[0,'M']],[[4,'m'],[2,'M'],[0,'M'],[0,'M']]],
+  hex: [[[0,'M'],[4,'m'],[9,'m'],[7,'M']],[[9,'m'],[7,'M'],[0,'M'],[0,'M']],[[0,'M'],[9,'m'],[4,'m'],[7,'M']]],
+  insen:[[[0,'5'],[10,'5'],[5,'5'],[0,'5']],[[0,'s'],[5,'5'],[10,'5'],[0,'s']],[[0,'s'],[0,'5'],[10,'5'],[5,'5']]],
+  hira: [[[0,'m'],[8,'M'],[0,'m'],[7,'5']],[[8,'M'],[7,'5'],[0,'m'],[0,'m']],[[0,'m'],[7,'5'],[8,'M'],[7,'5']]],
+};
+const NAME_A = ['Marea','Tinta','Bruma','Papel','Agua','Luz','Hilo','Nube','Musgo','Lluvia','Polvo','Tarde','Pétalo','Eco','Vidrio','Cometa','Seda','Noche',
+  'Vendetta','Velita','Libreta','Cianotipia','Gallinita','Lomo cosido','Papel ahuesado','Nimbostrato','Placa alba','Siesta','Pijamada','Loke',
+  'Ramo de porotos','Júpiter','Termofusión','Hiperfoco','Plinto','Planta compañera'];
+const NAME_B = ['lenta','rosa','de abril','dormida','lejana','de vidrio','quieta','de octubre','suave','azul','tibia','sin prisa','de mar','olvidada','de domingo','en calma','marmolada','que vuelve',
+  'de patio','de cerro alegre','sin show','callaita','de las 7am','en pausa activa','cosida a mano','de cuarzo','(pero no tanta)','sin reels','de enero','a la biblioteca',
+  'del mundo mundial','de domingo del señor','si dios quiere','en mercado puerto','de mini pedros'];
+const TIMBRES = ['bell','glass','kalimba','felt','pluck','marimba','breath'];
+function makeSong(seed, mood='t'){
+  const M=MOODS[mood]||MOODS.t, r=rng(seed), pool=SCALES.filter(s=>s.m.includes(mood));
+  const sc=pick(r,pool.length?pool:SCALES), prog=pick(r,PROGS[sc.p]);
+  const root=M.root[0]+Math.floor(r()*(M.root[1]-M.root[0]+1)), mel=root+12, L=sc.s.length;
+  const notes=Array.from({length:9},(_,i)=>mtof(mel+sc.s[i%L]+12*Math.floor(i/L)));
+  const rows=Array.from({length:9},(_,ri)=>{ const [deg,q]= ri===8 ? prog[0] : prog[ri%4];
+    return {bass:mtof(root-12+deg), chord:(CHORD[q]||CHORD.M).map(x=>mtof(root+deg+x))}; });
+  return {
+    seed, mood, name: pick(r,NAME_A)+' '+pick(r,NAME_B), notes, rows,
+    timbres: shuffleR(r,M.tim).slice(0,3),
+    bpm: M.bpm[0]+Math.floor(r()*(M.bpm[1]-M.bpm[0]+1)),   // pulsos; cada pulso = 3 casillas
+    bass: pick(r,['long','long','pulse','sub']), perc: pick(r,['shaker','tick','brush','none']),
+    pad: pick(r,['warm','airy','glass']), tex: pick(r,M.tex),
+    percAt: .3+r()*.3, padAt: .45+r()*.3,
+    rev: M.rev[0]+r()*(M.rev[1]-M.rev[0]), dlySteps: pick(r,[2,3,4,6]), fb: .2+r()*.22, dsend: .08+r()*.12,
+    droneF: mtof(root-12),
+  };
+}
+let curSong = makeSong(newSeed(), moodNow());
+
+/* ---------- audio ---------- */
+let ac=null, master, revSend, rev, dlySend, dly, fbG, noiseBuf, noise2;
+function impulse(sec){ const len=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(2,len,ac.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); } return b; }
+function initAudio(){
+  if(ac){ ac.resume(); return; }
+  ac = new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain(); master.gain.value=settings.vol;
+  const comp=ac.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=2.5; comp.knee.value=12;
+  const lpMaster=ac.createBiquadFilter(); lpMaster.type='lowpass'; lpMaster.frequency.value=9000;
+  master.connect(lpMaster); lpMaster.connect(comp); comp.connect(ac.destination);
+  rev=ac.createConvolver(); revSend=ac.createGain(); revSend.gain.value=.36; revSend.connect(rev); rev.connect(master);
+  dly=ac.createDelay(3); fbG=ac.createGain(); const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2000;
+  dlySend=ac.createGain(); dlySend.connect(dly); dly.connect(lp); lp.connect(fbG); fbG.connect(dly); lp.connect(master); lp.connect(revSend);
+  noiseBuf=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate); { const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  noise2=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate); { const d=noise2.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  applyFx(seqSong());
+}
+const stepOf = S => 60/(S.bpm*settings.tempo)/3;
+function applyFx(S){
+  if(!ac) return;
+  rev.buffer=impulse(S.rev);
+  dly.delayTime.value=Math.min(2.5, stepOf(S)*S.dlySteps);
+  fbG.gain.value=S.fb; dlySend.gain.value=S.dsend;
+  if(seq.on) startTexture(S);
+}
+function out(node, pan=0, wet=true){
+  let dest=node;
+  if(ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); node.connect(p); dest=p; }
+  dest.connect(master); dest.connect(revSend); if(wet) dest.connect(dlySend);
+}
+function env(param,t,a,peak,dec){ param.setValueAtTime(0.0001,t); param.exponentialRampToValueAtTime(peak,t+a); param.exponentialRampToValueAtTime(0.0001,t+a+dec); }
+function osc(type,f,t,stop,detune=0){ const o=ac.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=detune; o.start(t); o.stop(stop); return o; }
+
+function voice(kind,freq,t,vel,pan=0,detune=0){
+  const g=ac.createGain(); out(g,pan,true);
+  const part=(type,f,amp,att,dec)=>{ const o=osc(type,f,t,t+att+dec+.1,detune), og=ac.createGain(); env(og.gain,t,att,amp,dec); o.connect(og); og.connect(g); };
+  switch(kind){
+    case 'bell':    part('sine',freq,vel,.004,1.9); part('sine',freq*2,vel*.2,.004,.7); part('sine',freq*3.01,vel*.05,.004,.3); break;
+    case 'glass':   part('sine',freq,vel*.8,.02,2.8); part('sine',freq*2.003,vel*.16,.04,1.6); part('sine',freq*4.007,vel*.04,.04,.8); break;
+    case 'kalimba': part('sine',freq,vel,.002,1.2); part('sine',freq*5.4,vel*.1,.001,.1); part('triangle',freq*2,vel*.04,.002,.3); break;
+    case 'marimba': part('sine',freq,vel*1.05,.003,.8); part('sine',freq*3.99,vel*.12,.002,.08); part('triangle',freq*2,vel*.05,.003,.25); break;
+    case 'felt': {
+      const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=Math.min(1600,freq*3); f.connect(g);
+      [['triangle',1,vel],['sine',2,vel*.18]].forEach(([ty,m,a])=>{ const o=osc(ty,freq*m,t,t+2,detune), og=ac.createGain(); env(og.gain,t,.008,a,1.5); o.connect(og); og.connect(f); });
+      break; }
+    case 'pluck': {
+      const o=osc('triangle',freq,t,t+1.2,detune), o2=osc('sawtooth',freq,t,t+1.2,detune+5), f=ac.createBiquadFilter(), og=ac.createGain(), m=ac.createGain();
+      m.gain.value=.18; f.type='lowpass'; f.Q.value=1; f.frequency.setValueAtTime(2400,t); f.frequency.exponentialRampToValueAtTime(380,t+.4);
+      o.connect(f); o2.connect(m); m.connect(f); f.connect(og); og.connect(g); env(og.gain,t,.005,vel*.85,.9); break; }
+    case 'breath': {
+      const s=ac.createBufferSource(); s.buffer=noise2; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=18;
+      const ng=ac.createGain(); env(ng.gain,t,.06,vel*1.6,1.4); s.connect(f); f.connect(ng); ng.connect(g); s.start(t,Math.random()*1.5); s.stop(t+1.8);
+      part('sine',freq,vel*.55,.05,1.5); break; }
+  }
+}
+function curTimbre(i){ return curSong.timbres[i<0?0:BI[i]%3]; }
+function playNow(i,d,clean,vel){ if(!ac) return; voice(curTimbre(i), curSong.notes[d-1], ac.currentTime+.005, vel, i<0?0:(CI[i]-4)/6, clean?0:40); if(i>=0) ping(i); }
+function tick(f){ if(!ac) return; const t=ac.currentTime, o=osc('sine',f,t,t+.1), g=ac.createGain(); env(g.gain,t,.002,.06,.06); o.connect(g); out(g,0,false); }
+function plip(amp=.16){ if(!ac) return; const t=ac.currentTime, f=700+Math.random()*400, o=osc('sine',f,t,t+.2), g=ac.createGain(); o.frequency.exponentialRampToValueAtTime(f*2.2,t+.06); env(g.gain,t,.003,amp,.12); o.connect(g); out(g,Math.random()-.5,false); }
+function bonk(){
+  const t=ac.currentTime+.01, g=ac.createGain(), f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=650; f.connect(g); out(g,0,false);
+  [110,116].forEach(fr=>{ const o=osc('triangle',fr,t,t+.4); o.frequency.exponentialRampToValueAtTime(fr*.7,t+.3); o.connect(f); });
+  env(g.gain,t,.005,.4,.3);
+}
+function bass(f,t,amp,dec){ const g=ac.createGain(); out(g,0,false); const o=osc('sine',f,t,t+dec+.3), o2=osc('triangle',f*2,t,t+dec*.6), g2=ac.createGain(); g2.gain.value=.1; o.connect(g); o2.connect(g2); g2.connect(g); env(g.gain,t,.02,amp,dec); }
+function pad(kind,chord,t,dur){
+  const g=ac.createGain(); out(g,0,false); let peak=.02, att=.9;
+  if(kind==='warm'){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=850; f.connect(g); chord.forEach(fr=>[-7,7].forEach(dt=>osc('sawtooth',fr,t,t+dur+2.5,dt).connect(f))); peak=.018; }
+  else if(kind==='airy'){ chord.forEach(fr=>{ osc('triangle',fr,t,t+dur+2.5).connect(g); const h=osc('sine',fr*2,t,t+dur+2.5,4), hg=ac.createGain(); hg.gain.value=.3; h.connect(hg); hg.connect(g); }); peak=.03; att=1.5; }
+  else { chord.forEach(fr=>[-4,4].forEach(dt=>osc('sine',fr,t,t+dur+2.5,dt).connect(g))); peak=.035; att=1.2; }
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+att); g.gain.setValueAtTime(peak,t+dur); g.gain.exponentialRampToValueAtTime(0.0001,t+dur+2.2);
+}
+/* percusión: s%3===0 es pulso, s%9===0 es el "uno" del compás */
+function perc(kind,t,s){
+  const beat=s%3===0, down=s%9===0;
+  if(kind==='shaker'){ const src=ac.createBufferSource(); src.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=7000; const g=ac.createGain(); src.connect(f); f.connect(g); out(g,.3,false); env(g.gain,t,.002,beat?.04:.014,.05); src.start(t); src.stop(t+.15); }
+  else if(kind==='tick' && beat){ const o=osc('sine',down?2000:2600,t,t+.05), g=ac.createGain(); env(g.gain,t,.001,down?.035:.022,.025); o.connect(g); out(g,-.2,false); }
+  else if(kind==='brush' && beat && !down){ const src=ac.createBufferSource(); src.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2200; f.Q.value=.7; const g=ac.createGain(); src.connect(f); f.connect(g); out(g,.1,false); env(g.gain,t,.01,.05,.16); src.start(t); src.stop(t+.25); }
+}
+function raindrop(t){ const f=1800+Math.random()*1600, o=osc('sine',f,t,t+.08), g=ac.createGain(); o.frequency.exponentialRampToValueAtTime(f*1.5,t+.03); env(g.gain,t,.001,.012+Math.random()*.012,.04); o.connect(g); out(g,Math.random()*1.6-.8,false); }
+let texNodes=[];
+function startTexture(S){
+  stopTexture(); if(!ac) return; const t=ac.currentTime;
+  const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); out(g,0,false);
+  if(S.tex==='wind'){
+    const s=ac.createBufferSource(); s.buffer=noise2; s.loop=true; const f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.4; f.frequency.value=600;
+    const l=osc('sine',.05,t,t+36000), lg=ac.createGain(); lg.gain.value=350; l.connect(lg); lg.connect(f.frequency);
+    s.connect(f); f.connect(g); s.start(t); g.gain.exponentialRampToValueAtTime(.035,t+4); texNodes=[s,l,g];
+  } else if(S.tex==='drone'){
+    const o1=osc('sine',S.droneF,t,t+36000), o2=osc('sine',S.droneF*1.5,t,t+36000,3), o3=osc('triangle',S.droneF*2,t,t+36000,-4), g3=ac.createGain(); g3.gain.value=.25;
+    o1.connect(g); o2.connect(g); o3.connect(g3); g3.connect(g); g.gain.exponentialRampToValueAtTime(.03,t+5); texNodes=[o1,o2,o3,g];
+  } else texNodes=[g];
+}
+function stopTexture(){ if(!ac) return; const t=ac.currentTime; texNodes.forEach(n=>{ if(n instanceof GainNode){ n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0.0001,t,.6); } else { try{ n.stop(t+3); }catch(e){} } }); texNodes=[]; }
+
+/* ---------- secuenciador: recorre las 81 casillas como partitura ---------- */
+const seq={on:false, step:0, next:0, timer:null}; const visQ=[];
+let plNow=null;
+const seqSong = () => plNow ? plNow.song : curSong;
+const stepDur = () => stepOf(seqSong());
+function userProgress(){ let giv=0, ok=0; for(let i=0;i<81;i++){ if(G.puz[i]) giv++; else if(G.val[i]===G.sol[i]) ok++; } return ok/Math.max(1,81-giv); }
+function seqData(){
+  if(plNow) return {vals:plNow.vals, song:plNow.song, full:true, visual:false};
+  if(!G) return null;
+  return {vals:G.val, sol:G.sol, puz:G.puz, song:curSong, full:G.done, up:userProgress(), visual:true};
+}
+function startLoop(){ if(!ac || seq.on) return; seq.on=true; seq.step=seq.step-seq.step%9; seq.next=ac.currentTime+.1; seq.timer=setInterval(schedule,25); startTexture(seqSong()); updLoopBtn(); }
+function stopLoop(){ seq.on=false; clearInterval(seq.timer); visQ.length=0; if(headCell>=0) cells[headCell].classList.remove('head'); headCell=-1; stopTexture(); updLoopBtn(); }
+function schedule(){ while(seq.next < ac.currentTime+.12){ playStep(seq.step, seq.next); seq.next+=stepDur(); seq.step=(seq.step+1)%81; } }
+function playStep(s,t){
+  const D=seqData(); if(!D) return; const S=D.song;
+  const r=RI[s], c=CI[s], v=D.vals[s], up=D.full?1:D.up, row=S.rows[r];
+  if(D.visual) visQ.push({t, i:s, head:true});
+  if(c===0){
+    if(S.bass==='long') bass(row.bass,t,.28,1.9); else if(S.bass==='sub') bass(row.bass,t,.2,3.6);
+    if(up>S.padAt) pad(S.pad,row.chord,t,stepDur()*9);
+  }
+  if(S.bass==='pulse' && s%3===0) bass(row.bass,t,c===0?.18:.1,.5);
+  if(up>S.percAt && S.perc!=='none') perc(S.perc,t,s);
+  if(S.tex==='rain' && Math.random()<.3) raindrop(t+stepDur()*Math.floor(Math.random()*3)/3);
+  if(v){
+    const wrong = D.sol && v!==D.sol[s] && !settings.zen;
+    const acc = c%3===0 ? 1 : .82;     // acento en cada pulso
+    voice(S.timbres[BI[s]%3], S.notes[v-1], t, (D.puz && D.puz[s] ? .3 : .48)*acc, (c-4)/6, wrong?40:0);
+    if(D.visual) visQ.push({t, i:s});
+  }
+}
+let headCell=-1;
+function processVis(){
+  if(!ac) return; const now=ac.currentTime;
+  while(visQ.length && visQ[0].t<=now){
+    const e=visQ.shift();
+    if(e.head){ if(headCell>=0) cells[headCell].classList.remove('head'); headCell=e.i; cells[e.i].classList.add('head'); }
+    else ping(e.i);
+  }
+}
+const ICON_ON='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const ICON_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+function updLoopBtn(){ $('#btnLoop').innerHTML = seq.on ? ICON_ON : ICON_OFF; $('#sLoop').checked = settings.loop; }
+
+function setSong(seed, announce, mood){
+  mood = mood || (G && G.mood) || moodNow();
+  curSong=makeSong(seed, mood); if(G){ G.songSeed=seed; G.mood=mood; save(); }
+  if(!plNow) applyFx(curSong);
+  $('#songName').textContent=curSong.name+' · '+MOODS[mood].name; $('#winSong').textContent=curSong.name;
+  if(announce) toast('♪ '+curSong.name);
+}
+
+/* ---------- estado del juego ---------- */
+let G = load('rv-game');
+let sel=-1, notesMode=false, history=[], started=false, coverClosed=true;
+const save = () => store('rv-game', G);
+
+const cells=[], noteEls=[];
+for(let b=0;b<9;b++){
+  const box=document.createElement('div'); box.className='box';
+  for(let k=0;k<9;k++){
+    const i=(Math.floor(b/3)*3+Math.floor(k/3))*9+(b%3)*3+k%3;
+    const el=document.createElement('div'); el.className='cell';
+    el.innerHTML='<span class="v"></span><div class="nt">'+[1,2,3,4,5,6,7,8,9].map(d=>`<span style="color:${DIG[d]}">${d}</span>`).join('')+'</div>';
+    el.addEventListener('pointerdown', e=>{ e.preventDefault(); select(i); });
+    cells[i]=el; noteEls[i]=el.querySelectorAll('.nt span'); box.appendChild(el);
+  }
+  $('#board').appendChild(box);
+}
+const padBtns=[];
+for(let d=1;d<=9;d++){
+  const b=document.createElement('button'); b.style.setProperty('--c',DIG[d]); b.innerHTML=d+'<small></small>';
+  b.addEventListener('click',()=>input(d)); $('#pad').appendChild(b); padBtns[d]=b;
+}
+function select(i){ sel=i; render(); if(ac && G && G.val[i]) playNow(i,G.val[i],true,.28); }
+
+function render(){
+  if(!G) return;
+  const sv = sel>=0 ? G.val[sel] : 0, allFilled=G.val.every(v=>v), showBad=!settings.zen||allFilled;
+  const counts=Array(10).fill(0); G.val.forEach((v,i)=>{ if(v && v===G.sol[i]) counts[v]++; });
+  for(let i=0;i<81;i++){
+    const el=cells[i], v=G.val[i], cl=el.classList;
+    cl.toggle('given',!!G.puz[i]); cl.toggle('hinted',!!G.hinted[i]); cl.toggle('sel',i===sel);
+    cl.toggle('peer', sel>=0 && i!==sel && PEERS[sel].has(i));
+    cl.toggle('same', !!sv && v===sv && i!==sel);
+    cl.toggle('bad', showBad && !!v && v!==G.sol[i]);
+    el.style.setProperty('--c', v ? DIG[v] : 'var(--accent)');
+    el.firstChild.textContent = v||'';
+    const n=G.notes[i]; for(let d=1;d<=9;d++) noteEls[i][d-1].style.visibility=(!v && (n&(1<<d)))?'visible':'hidden';
+  }
+  for(let d=1;d<=9;d++){ padBtns[d].classList.toggle('full',counts[d]>=9); padBtns[d].lastChild.textContent=9-counts[d]||''; }
+  $('#mDiff').textContent=DIFFS[G.diff].name+(settings.zen?' · zen':'');
+  $('#mErr').textContent=settings.zen?'':'errores '+G.mistakes;
+  $('#mTime').textContent=fmtTime(G.time);
+  $('#btnNotes').classList.toggle('on',notesMode);
+}
+const fmtTime = s => String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function ping(i){ const el=cells[i]; el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); }
+function flashCells(list){ list.forEach((c,k)=>{ const el=cells[c]; el.style.setProperty('--d',(k*.075)+'s'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1100+k*75); }); }
+function shake(i){ const el=cells[i]; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function cellCenter(i){ const r=cells[i].getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]; }
+
+function* units(){ for(let n=0;n<9;n++){ yield ['r'+n,rowCells(n)]; yield ['c'+n,colCells(n)]; yield ['b'+n,boxCells(n)]; } }
+function newGame(diff){
+  const {puz,sol}=makePuzzle(DIFFS[diff].holes);
+  G={diff, puz, sol, val:puz.slice(), notes:Array(81).fill(0), hinted:Array(81).fill(0), time:0, mistakes:0, done:false, completed:{}, songSeed:newSeed(), mood:moodNow()};
+  for(const [k,list] of units()) if(list.every(c=>G.val[c]===G.sol[c])) G.completed[k]=1;
+  history=[]; sel=-1; notesMode=false; seq.step=0;
+  setSong(G.songSeed, !!ac, G.mood);
+  save(); render();
+}
+function pushHist(){ history.push({val:G.val.slice(), notes:G.notes.slice(), hinted:G.hinted.slice()}); if(history.length>300) history.shift(); }
+
+function input(d){
+  if(!G || G.done || coverClosed) return;
+  if(sel<0){ playNow(-1,d,true,.32); return; }
+  const i=sel;
+  if(G.puz[i] || G.hinted[i]){ playNow(i,G.val[i],true,.28); return; }
+  if(notesMode){ if(G.val[i]) return; pushHist(); G.notes[i]^=(1<<d); tick(curSong.notes[d-1]*2); render(); save(); return; }
+  pushHist();
+  if(G.val[i]===d){ G.val[i]=0; render(); save(); return; }
+  G.val[i]=d; G.notes[i]=0;
+  const ok = d===G.sol[i];
+  if(ok) for(const p of PEERS[i]) if(p!==i) G.notes[p]&=~(1<<d);
+  playNow(i,d,ok||settings.zen,.55);
+  Marble.ping();
+  if(!ok && !settings.zen){ G.mistakes++; errStreak++; if(ac) bonk(); shake(i); toast(frase(errStreak>=3?'racha':'error')); if(errStreak>=3) errStreak=0; }
+  else if(ok) errStreak=0;
+  render(); if(ok) checkUnits(i); checkWin(); save();
+}
+function erase(){ if(!G||G.done||sel<0||G.puz[sel]||G.hinted[sel]) return; if(!G.val[sel]&&!G.notes[sel]) return; pushHist(); G.val[sel]=0; G.notes[sel]=0; tick(180); render(); save(); }
+function undo(){ if(!G||G.done||!history.length) return; const h=history.pop(); G.val=h.val; G.notes=h.notes; G.hinted=h.hinted; tick(220); render(); save(); }
+function hint(){
+  if(!G||G.done||coverClosed) return; let i=sel;
+  if(i<0||G.puz[i]||G.val[i]===G.sol[i]){ const e=[...Array(81).keys()].filter(c=>G.val[c]!==G.sol[c]); if(!e.length) return; i=e[Math.random()*e.length|0]; }
+  pushHist(); G.val[i]=G.sol[i]; G.notes[i]=0; G.hinted[i]=1; sel=i;
+  G.hints=(G.hints||0)+1; toast(frase('pista',{n:G.hints}));
+  for(const p of PEERS[i]) if(p!==i) G.notes[p]&=~(1<<G.sol[i]);
+  playNow(i,G.val[i],true,.55); Marble.ping(); render(); checkUnits(i); checkWin(); save();
+}
+function checkUnits(i){
+  let delay=0;
+  for(const [k,cl] of [['r'+RI[i],rowCells(RI[i])],['c'+CI[i],colCells(CI[i])],['b'+BI[i],boxCells(BI[i])]]){
+    if(G.completed[k] || !cl.every(c=>G.val[c]===G.sol[c])) continue;
+    G.completed[k]=1; setTimeout(()=>celebrate(cl),delay); delay+=750;
+  }
+}
+function celebrate(list){
+  flashCells(list);
+  if(ac){ const st=stepOf(curSong)/1.5, t0=ac.currentTime+.05; list.forEach((c,k)=>{ voice(curSong.timbres[0],curSong.notes[G.val[c]-1],t0+k*st,.3,(CI[c]-4)/6); setTimeout(()=>ping(c),k*st*1000); }); }
+  const [x1,y1]=cellCenter(list[0]), [x2,y2]=cellCenter(list[8]);
+  Marble.splash((x1+x2)/2,(y1+y2)/2,1.6,.6); Marble.ping(); Marble.ping();
+  if(!G.done && Math.random()<.6) toast(frase('linea'));
+}
+function checkWin(){
+  if(!G.val.every((v,i)=>v===G.sol[i])) return;
+  G.done=true;
+  if(!G.counted){ G.counted=true; PROGRESS.libretas++; saveProgress(); G.unlocks=unlocksAt(PROGRESS.libretas); renderInks(); renderCombs(); }
+  save();
+  if(ac){ const st=stepOf(curSong)/1.5, t0=ac.currentTime+.6; [...curSong.notes, curSong.notes[5]*2, curSong.notes[6]*2].forEach((f,k)=>voice(curSong.timbres[k%3],f,t0+k*st,.28,(k-5)/7)); bass(curSong.rows[0].bass,t0,.3,3); pad(curSong.pad,curSong.rows[0].chord,t0,4); }
+  for(let k=0;k<10;k++) setTimeout(()=>{ Marble.ping(); if(k%3===0) Marble.splash(Math.random()*innerWidth,Math.random()*innerHeight,1.8,.5); },300+k*180);
+  setTimeout(()=>turnPage(()=>{ fillWin(); $('#book').classList.add('won'); }),1800);
+}
+function fillWin(){
+  $('#winStats').textContent=DIFFS[G.diff].name+' · '+fmtTime(G.time)+(settings.zen?'':' · '+G.mistakes+' errores');
+  $('#winDed').textContent=DEDICATORIA; $('#winSong').textContent=curSong.name;
+  const lim={facil:[180,1500],medio:[360,2100],dificil:[600,3000]}[G.diff]||[300,2400];
+  if(!G.winLine) G.winLine = G.time<lim[0] ? frase('rapido') : G.time>lim[1] ? frase('lento') : frase('gana');
+  $('#winExtra').textContent=G.winLine;
+  const un=G.unlocks||[];
+  $('#winUnlock').innerHTML = `libreta n° ${PROGRESS.libretas}` + (un.length ? `<br><b>desbloqueaste:</b> ${un.join(' · ')}` : '');
+  const saved=playlist.some(p=>p.seed===G.songSeed && p.sol===G.sol.join(''));
+  const b=$('#btnSave'); b.disabled=saved; b.textContent=saved?'Guardada en tu playlist ✓':'Guardar en mi playlist';
+}
+
+/* ---------- marmolado: simulación de fluido real (WebGL2) ----------
+   - velocidad + presión (fluido incompresible)
+   - la tinta viaja con el fluido (advección MacCormack, bordes nítidos)
+   - cada gota empuja la tinta que ya estaba, como en el marmolado real   */
+const Marble = (()=>{
+  const NOOP={draw(){},setPal(){},reseed(){},ping(){},splash(){},stir(){},dropAt(){},comb(){},dropColor(){}};
+  const cv=$('#marble');
+  const gl=cv.getContext('webgl2',{antialias:false,depth:false,stencil:false,alpha:false});
+  if(!gl || !gl.getExtension('EXT_color_buffer_float')){ document.body.classList.add('nogl'); return NOOP; }
+  gl.getExtension('OES_texture_float_linear');
+  const VS=`#version 300 es
+  in vec2 a; out vec2 vUv; void main(){ vUv=a*.5+.5; gl_Position=vec4(a,0.,1.); }`;
+  const H=`#version 300 es
+  precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 o;
+  `;
+  const NB=`vec2 dx=vec2(tx.x,0.), dy=vec2(0.,tx.y);`;
+  const FS={
+    copy:  H+`uniform sampler2D u; uniform float k; void main(){ o=texture(u,vUv)*k; }`,
+    fill:  H+`uniform vec3 c; void main(){ o=vec4(c,1.); }`,
+    advect:H+`uniform sampler2D uVel,uSrc; uniform vec2 tx; uniform float dt,diss;
+      void main(){ vec2 c=vUv-dt*texture(uVel,vUv).xy*tx; o=texture(uSrc,c)/(1.+diss*dt); }`,
+    mac:   H+`uniform sampler2D uVel,uSrc,uHat,uBack; uniform vec2 tx,stx; uniform float dt;
+      void main(){ vec2 c=vUv-dt*texture(uVel,vUv).xy*tx;
+        vec2 st=c/stx-.5, b=(floor(st)+.5)*stx;
+        vec4 a1=texture(uSrc,b), a2=texture(uSrc,b+vec2(stx.x,0.)), a3=texture(uSrc,b+vec2(0.,stx.y)), a4=texture(uSrc,b+stx);
+        vec4 mn=min(min(a1,a2),min(a3,a4)), mx=max(max(a1,a2),max(a3,a4));
+        vec4 r=texture(uHat,vUv)+.5*(texture(uSrc,vUv)-texture(uBack,vUv));
+        o=vec4(clamp(r,mn,mx).rgb,1.); }`,
+    splat: H+`uniform sampler2D u; uniform vec2 pt; uniform vec3 c; uniform float r,asp,vort;
+      void main(){ vec2 p=vUv-pt; p.x*=asp; float g=exp(-dot(p,p)/r);
+        vec3 add = vort!=0. ? vec3(-p.y,p.x,0.)*vort*g/sqrt(r) : c*g;
+        o=vec4(texture(u,vUv).xyz+add,1.); }`,
+    curl:  H+`uniform sampler2D u; uniform vec2 tx; void main(){ `+NB+`
+        float L=texture(u,vUv-dx).y, R=texture(u,vUv+dx).y, T=texture(u,vUv+dy).x, B=texture(u,vUv-dy).x;
+        o=vec4(.5*(R-L-T+B),0.,0.,1.); }`,
+    vort:  H+`uniform sampler2D uVel,uCurl; uniform vec2 tx; uniform float k,dt; void main(){ `+NB+`
+        float L=texture(uCurl,vUv-dx).x, R=texture(uCurl,vUv+dx).x, T=texture(uCurl,vUv+dy).x, B=texture(uCurl,vUv-dy).x, C=texture(uCurl,vUv).x;
+        vec2 f=.5*vec2(abs(T)-abs(B),abs(R)-abs(L)); f/=length(f)+1e-4; f*=k*C; f.y*=-1.;
+        vec2 v=texture(uVel,vUv).xy+f*dt; o=vec4(clamp(v,-2000.,2000.),0.,1.); }`,
+    div:   H+`uniform sampler2D u; uniform vec2 tx; void main(){ `+NB+`
+        float L=texture(u,vUv-dx).x, R=texture(u,vUv+dx).x, T=texture(u,vUv+dy).y, B=texture(u,vUv-dy).y;
+        vec2 C=texture(u,vUv).xy;
+        if(vUv.x-tx.x<0.) L=-C.x; if(vUv.x+tx.x>1.) R=-C.x; if(vUv.y+tx.y>1.) T=-C.y; if(vUv.y-tx.y<0.) B=-C.y;
+        o=vec4(.5*(R-L+T-B),0.,0.,1.); }`,
+    pres:  H+`uniform sampler2D uP,uD; uniform vec2 tx; void main(){ `+NB+`
+        float L=texture(uP,vUv-dx).x, R=texture(uP,vUv+dx).x, T=texture(uP,vUv+dy).x, B=texture(uP,vUv-dy).x;
+        o=vec4((L+R+B+T-texture(uD,vUv).x)*.25,0.,0.,1.); }`,
+    grad:  H+`uniform sampler2D uP,uVel; uniform vec2 tx; void main(){ `+NB+`
+        float L=texture(uP,vUv-dx).x, R=texture(uP,vUv+dx).x, T=texture(uP,vUv+dy).x, B=texture(uP,vUv-dy).x;
+        o=vec4(texture(uVel,vUv).xy-.5*vec2(R-L,T-B),0.,1.); }`,
+    drop:  H+`uniform sampler2D u; uniform vec2 pt; uniform vec3 c; uniform float r,asp,seed,px;
+      void main(){ vec2 d=vUv-pt; d.x*=asp; float L=max(length(d),1e-6); float an=atan(d.y,d.x);
+        float rr=r*(1.+.035*sin(an*3.+seed)+.02*sin(an*5.+seed*1.7)+.01*sin(an*11.+seed*2.9));
+        float s=sqrt(max(0.,1.-rr*rr/(L*L))); vec2 src=d*s; src.x/=asp;
+        vec3 outc=texture(u,pt+src).rgb;
+        o=vec4(mix(c,outc,smoothstep(rr-px,rr+px,L)),1.); }`,
+    show:  H+`uniform sampler2D u; uniform float t;
+      float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+      void main(){ vec3 c=texture(u,vUv).rgb; c+=(h(gl_FragCoord.xy+fract(t))-.5)*.03; o=vec4(c,1.); }`,
+  };
+  const compile=(type,src)=>{ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const P={};
+  try{
+    const vsh=compile(gl.VERTEX_SHADER,VS);
+    for(const k in FS){
+      const p=gl.createProgram(); gl.attachShader(p,vsh); gl.attachShader(p,compile(gl.FRAGMENT_SHADER,FS[k])); gl.bindAttribLocation(p,0,'a'); gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+      for(let i=0;i<n;i++){ const info=gl.getActiveUniform(p,i); u[info.name]=gl.getUniformLocation(p,info.name); }
+      P[k]={p,u};
+    }
+  }catch(e){ console.error(e); document.body.classList.add('nogl'); return NOOP; }
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.disable(gl.BLEND);
+
+  function fbo(w,h){
+    const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+    const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    gl.viewport(0,0,w,h); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+    return {tex,fb,w,h};
+  }
+  function free(f){ gl.deleteTexture(f.tex); gl.deleteFramebuffer(f.fb); }
+  function dbl(w,h){ let a=fbo(w,h), b=fbo(w,h); return {get read(){return a;}, get write(){return b;}, swap(){ const t=a; a=b; b=t; }, w, h, tx:[1/w,1/h], free(){ free(a); free(b); }}; }
+  function run(prog, uni, target){
+    gl.useProgram(prog.p); let unit=0;
+    for(const k in uni){
+      const loc=prog.u[k]; if(loc==null) continue; const v=uni[k];
+      if(v && v.tex){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,v.tex); gl.uniform1i(loc,unit++); }
+      else if(typeof v==='number') gl.uniform1f(loc,v);
+      else if(v.length===2) gl.uniform2fv(loc,v); else gl.uniform3fv(loc,v);
+    }
+    if(target){ gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb); gl.viewport(0,0,target.w,target.h); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cv.width,cv.height); }
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+
+  let vel, pres, dye, divF, curlF, hatF, backF, asp=1;
+  function sizes(){
+    const dpr=Math.min(devicePixelRatio||1,2), W=Math.max(2,innerWidth||0), Hh=Math.max(2,innerHeight||0), short=Math.min(W,Hh);
+    const sim=150, vw=Math.round(sim*W/short), vh=Math.round(sim*Hh/short);
+    let dw=Math.round(W*dpr*.9), dh=Math.round(Hh*dpr*.9); const cap=1600/Math.max(dw,dh);
+    if(cap<1){ dw=Math.round(dw*cap); dh=Math.round(dh*cap); }
+    return {vw,vh,dw,dh};
+  }
+  function build(keep){
+    const s=sizes(), old=dye;
+    [vel,pres].forEach(f=>f&&f.free()); [divF,curlF,hatF,backF].forEach(f=>f&&free(f));
+    vel=dbl(s.vw,s.vh); pres=dbl(s.vw,s.vh); divF=fbo(s.vw,s.vh); curlF=fbo(s.vw,s.vh);
+    hatF=fbo(s.dw,s.dh); backF=fbo(s.dw,s.dh);
+    dye=dbl(s.dw,s.dh); asp=s.dw/s.dh; cv.width=s.dw; cv.height=s.dh;
+    if(keep && old){ run(P.copy,{u:old.read,k:1},dye.write); dye.swap(); old.free(); } else reseed();
+  }
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  function drop(x,y,r,c){ run(P.drop,{u:dye.read,pt:[x,y],c,r,asp,seed:Math.random()*100,px:1.3/dye.h},dye.write); dye.swap(); }
+  function dropNest(x,y,r){
+    const base=getPal().c.map(hex), n=base.length, k=1+(Math.random()*3|0); let ci=Math.random()*n|0;
+    for(let j=0;j<k;j++){ drop(x,y,r*(1-j*.3),base[ci]); ci=(ci+1+(n>2?Math.random()*2|0:0))%n; }
+  }
+  function spot(x,y){
+    const p=getPal(), s=hex(p.s), v=hex(p.v), r=rnd(.006,.022)*settings.size, c=Math.random()<.65?s:v;
+    drop(x,y,r,c); if(Math.random()<.35) drop(x,y,r*.5,c===s?v:s);
+  }
+  function reseed(){
+    const p=getPal();
+    run(P.fill,{c:hex(p.c[Math.random()*p.c.length|0])},dye.write); dye.swap();
+    for(let i=0;i<36;i++) dropNest(Math.random(),Math.random(),rnd(.035,.12)*settings.size);
+    const n=Math.round(60*settings.spots); for(let i=0;i<n;i++) spot(Math.random(),Math.random());
+    for(let i=0;i<2;i++) vortex(Math.random(),Math.random(),rnd(.15,.3),rnd(-1,1)*70);
+  }
+  const toUV=(x,y)=>[x/innerWidth, 1-y/innerHeight];
+  function randomOutside(){
+    const b=$('#book').getBoundingClientRect();
+    for(let i=0;i<14;i++){ const x=Math.random()*innerWidth, y=Math.random()*innerHeight;
+      if(x<b.left-10||x>b.right+10||y<b.top-10||y>b.bottom+10) return [x,y]; }
+    return [Math.random()*innerWidth, Math.random()<.5? b.top*.5 : (b.bottom+innerHeight)/2];
+  }
+  function vortex(u,v,rad,amt){ run(P.splat,{u:vel.read,pt:[u,v],c:[0,0,0],r:rad*rad*.2,asp,vort:amt},vel.write); vel.swap(); }
+  function force(u,v,fx,fy,r){ run(P.splat,{u:vel.read,pt:[u,v],c:[fx,fy,0],r,asp,vort:0},vel.write); vel.swap(); }
+
+  /* peines: cada púa es un recorrido (lista de puntos en coordenadas 0–1) que empuja el agua */
+  const strokes=[]; let combVertical=false;
+  const line=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1)));
+  function tines(n, shape, r=.0005, dur=1.6){
+    const t=performance.now()/1000, vert=combVertical;
+    for(let k=0;k<n;k++){
+      const p=(k+.5)/n, dir=k%2?1:-1;
+      let pts=line(40,s=>{ const a=dir>0?-.05+1.1*s:1.05-1.1*s; const off=shape(s,k); return vert?[p+off,a]:[a,p+off]; });
+      strokes.push({pts,t0:t+k*.05,dur,r});
+    }
+    combVertical=!combVertical;
+  }
+  function comb(type='recto'){
+    const t=performance.now()/1000;
+    if(type==='recto')  tines(6, ()=>0);
+    if(type==='fino')   tines(12, ()=>0, .00025, 1.8);
+    if(type==='zigzag') tines(5, s=>{ const z=(s*7)%1; return .05*(z<.5?z*4-1:3-z*4); }, .0005, 2);
+    if(type==='ola')    tines(5, (s,k)=>.06*Math.sin(s*Math.PI*5+k), .0006, 2);
+    if(type==='espiral'){
+      const pts=line(160,s=>{ const th=s*Math.PI*7, R=.03+.55*s; return [.5+R*Math.cos(th)/asp, .5+R*Math.sin(th)]; });
+      strokes.push({pts,t0:t,dur:4.2,r:.0012});
+    }
+    if(type==='corazon'){
+      const heart=(cx,cy,sc,t0)=>{ const pts=line(120,s=>{ const a=s*Math.PI*2;
+        const x=16*Math.pow(Math.sin(a),3), y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
+        return [cx+x*sc/asp, cy+y*sc]; }); strokes.push({pts,t0,dur:3,r:.0009}); };
+      heart(.5,.52,.022,t); heart(.5,.52,.014,t+.4);
+    }
+  }
+
+  build(false);
+  // si se cargó sin tamaño (pestaña oculta, webview en segundo plano) o cambió mucho la forma, se reconstruye
+  let tiny = innerWidth<50 || innerHeight<50;
+  function ensureSize(){
+    if(innerWidth<50 || innerHeight<50) return;
+    const s=sizes();
+    if(tiny){ tiny=false; build(false); return; }
+    if(Math.abs((s.dw/s.dh)/asp-1)>.2) build(true);
+  }
+  let rt=null;
+  addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(ensureSize,250); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ensureSize(); });
+
+  let last=performance.now(), ambT=0, dropT=0;
+  function draw(){
+    const now=performance.now(), dt=Math.min(1/30,(now-last)/1000); last=now;
+    if(document.hidden) return;
+    if(tiny){ ensureSize(); if(tiny) return; }
+    const ts=now/1000;
+    ambT+=dt; if(settings.speed>0 && ambT>1.3){ ambT=0; const a=Math.random()*6.283, m=30*settings.speed; force(Math.random(),Math.random(),Math.cos(a)*m,Math.sin(a)*m,.015); }
+    dropT+=dt; const every=14-11.5*settings.drops;
+    if(settings.drops>0 && dropT>every){ dropT=0; const [x,y]=randomOutside(), [u,v]=toUV(x,y); Math.random()<settings.spots*.7 ? spot(u,v) : dropNest(u,v,rnd(.02,.06)*settings.size); }
+    for(let i=strokes.length-1;i>=0;i--){ const s=strokes[i], k=(ts-s.t0)/s.dur;
+      if(k>1){ strokes.splice(i,1); continue; } if(k<0) continue;
+      const n=s.pts.length-1, f=k*n, j=Math.min(n-1,Math.floor(f)), q=f-j, a=s.pts[j], b=s.pts[j+1];
+      const x=a[0]+(b[0]-a[0])*q, y=a[1]+(b[1]-a[1])*q, env=1.5*Math.sin(Math.PI*k), per=n/s.dur;
+      force(x,y,(b[0]-a[0])*per*vel.w*env,(b[1]-a[1])*per*vel.h*env,s.r); }
+    run(P.curl,{u:vel.read,tx:vel.tx},curlF);
+    run(P.vort,{uVel:vel.read,uCurl:curlF,tx:vel.tx,k:5,dt},vel.write); vel.swap();
+    run(P.div,{u:vel.read,tx:vel.tx},divF);
+    run(P.copy,{u:pres.read,k:.8},pres.write); pres.swap();
+    for(let i=0;i<20;i++){ run(P.pres,{uP:pres.read,uD:divF,tx:vel.tx},pres.write); pres.swap(); }
+    run(P.grad,{uP:pres.read,uVel:vel.read,tx:vel.tx},vel.write); vel.swap();
+    run(P.advect,{uVel:vel.read,uSrc:vel.read,tx:vel.tx,dt,diss:.9},vel.write); vel.swap();
+    run(P.advect,{uVel:vel.read,uSrc:dye.read,tx:vel.tx,dt,diss:0},hatF);
+    run(P.advect,{uVel:vel.read,uSrc:hatF,tx:vel.tx,dt:-dt,diss:0},backF);
+    run(P.mac,{uVel:vel.read,uSrc:dye.read,uHat:hatF,uBack:backF,tx:vel.tx,stx:[1/dye.w,1/dye.h],dt},dye.write); dye.swap();
+    run(P.show,{u:dye.read,t:ts},null);
+  }
+  return {
+    draw, reseed, comb,
+    setPal(){ const p=getPal(), a=p.c.find(c=>lum(c)>.25&&lum(c)<.85)||'#d6336c'; document.documentElement.style.setProperty('--accent',a); reseed(); },
+    ping(){ const [x,y]=randomOutside(), [u,v]=toUV(x,y); Math.random()<settings.spots*.6 ? spot(u,v) : dropNest(u,v,rnd(.02,.05)*settings.size); },
+    dropAt(x,y){ const [u,v]=toUV(x,y); dropNest(u,v,rnd(.03,.07)*settings.size); },
+    dropColor(h){ const [x,y]=randomOutside(), [u,v]=toUV(x,y); drop(u,v,rnd(.04,.07)*settings.size,hex(h)); },
+    splash(x,y,amp=1,r=.3){ const [u,v]=toUV(x,y); vortex(u,v,r,amp*170*(Math.random()<.5?-1:1)); },
+    stir(x0,y0,x1,y1,dt){ const [u,v]=toUV(x1,y1), sx=vel.w/innerWidth, sy=vel.h/innerHeight; force(u,v,(x1-x0)*sx/dt,-(y1-y0)*sy/dt,.0016); },
+  };
+})();
+
+/* ---------- tapa marmolada (marmolado vectorial, distinta cada vez que se abre la app) ---------- */
+const coverSeed=newSeed();
+function paintCover(){
+  const cv=$('#coverCv'), rect=cv.parentElement.getBoundingClientRect(); if(!rect.width) return;
+  const dpr=Math.min(devicePixelRatio||1,2), W=cv.width=Math.round(rect.width*dpr), H=cv.height=Math.round(rect.height*dpr);
+  const r=rng(coverSeed), ctx=cv.getContext('2d');
+  let cols, spotC;
+  if(r()<.55){ const P=PALETTES[pick(r,Object.keys(PALETTES).filter(k=>k!==settings.pal))]; cols=P.c.slice(); spotC=[P.s,P.v]; }
+  else { const a=shuffleR(r,ACRYLICS.map(x=>x[1]).filter(h=>lum(h)>.18 && lum(h)<.9)); cols=a.slice(0,4); spotC=['#17141a',a[4]]; }
+  ctx.fillStyle=cols[0]; ctx.fillRect(0,0,W,H);
+  const drops=[], S=Math.min(W,H), V=200;
+  function addDrop(cx,cy,rad,color){
+    const r2=rad*rad;
+    for(const d of drops){ const p=d.p; for(let i=0;i<p.length;i+=2){ const dx=p[i]-cx, dy=p[i+1]-cy, f=Math.sqrt(1+r2/(dx*dx+dy*dy||1e-6)); p[i]=cx+dx*f; p[i+1]=cy+dy*f; } }
+    const p=new Float32Array(V*2), ph=r()*9;
+    for(let i=0;i<V;i++){ const a=i/V*6.2832, w=1+.03*Math.sin(a*3+ph)+.02*Math.sin(a*5+ph*2); p[i*2]=cx+Math.cos(a)*rad*w; p[i*2+1]=cy+Math.sin(a)*rad*w; }
+    drops.push({p,color});
+  }
+  const n=22+Math.floor(r()*14);
+  for(let k=0;k<n;k++){ const cx=(r()*1.2-.1)*W, cy=(r()*1.2-.1)*H, rad=(.06+r()*.16)*S, m=1+Math.floor(r()*3); let ci=Math.floor(r()*cols.length);
+    for(let j=0;j<m;j++){ addDrop(cx,cy,rad*(1-j*.3),cols[ci]); ci=(ci+1+Math.floor(r()*2))%cols.length; } }
+  const ns=10+Math.floor(r()*25); for(let k=0;k<ns;k++) addDrop(r()*W,r()*H,(.01+r()*.03)*S,pick(r,spotC));
+  const tine=(x0,dir,alpha,lambda,vertical)=>{ for(const d of drops){ const p=d.p; for(let i=0;i<p.length;i+=2){ const dd=Math.abs((vertical?p[i]:p[i+1])-x0), sh=alpha*lambda/(dd+lambda)*dir; if(vertical) p[i+1]+=sh; else p[i]+=sh; } } };
+  const style=pick(r,['piedra','peine','ola','peine2','piedra']);
+  if(style.startsWith('peine')){ for(let j=0;j<7;j++) tine((j+.5)/7*W, j%2?1:-1, H*.12, W*.025, true); if(style==='peine2') for(let j=0;j<9;j++) tine((j+.5)/9*H, j%2?1:-1, W*.08, H*.02, false); }
+  if(style==='ola') for(const d of drops){ const p=d.p; for(let i=0;i<p.length;i+=2) p[i]+=Math.sin(p[i+1]/H*12)*W*.04; }
+  for(const d of drops){ const p=d.p; ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]); ctx.closePath(); ctx.fillStyle=d.color; ctx.fill(); }
+}
+
+/* ---------- libreta: abrir, cerrar, dar vuelta la página ---------- */
+const book=$('#book'), cover=$('#cover');
+function openBook(){ coverClosed=false; cover.classList.add('open'); setTimeout(()=>{ if(!coverClosed) cover.classList.add('gone'); },1200);
+  if(typeof maybeTourB==='function') setTimeout(maybeTourB,1400); }
+function closeBook(){
+  coverClosed=true; $('#btnContinue').style.display = (G && !G.done) ? 'block' : 'none';
+  cover.classList.remove('gone'); void cover.offsetWidth; cover.classList.remove('open');
+}
+function pageSound(){ if(!ac) return; const t=ac.currentTime, s=ac.createBufferSource(); s.buffer=noise2; const f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=.8; f.frequency.setValueAtTime(900,t); f.frequency.exponentialRampToValueAtTime(3200,t+.5); const g=ac.createGain(); s.connect(f); f.connect(g); out(g,-.3,false); env(g.gain,t,.15,.05,.6); s.start(t); s.stop(t+1); }
+function turnPage(swap){
+  const layer = book.classList.contains('won') ? $('#winpage') : $('#content');
+  const sheet=document.createElement('div'); sheet.className='sheet';
+  const front=document.createElement('div'); front.className='sh-front';
+  const clone=layer.cloneNode(true); clone.removeAttribute('id'); clone.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  front.appendChild(clone);
+  const back=document.createElement('div'); back.className='sh-back';
+  sheet.append(front,back); book.appendChild(sheet);
+  swap(); pageSound();
+  setTimeout(()=>sheet.remove(),1050);
+}
+function startGame(diff){
+  initAudio(); plStop(true);
+  newGame(diff); book.classList.remove('won'); openBook(); started=true;
+  pageSound(); if(settings.loop) startLoop();
+}
+document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>startGame(b.dataset.diff)));
+$('#btnContinue').addEventListener('click',()=>{ initAudio(); plStop(true); book.classList.remove('won'); openBook(); started=true; render(); pageSound(); if(settings.loop) startLoop(); });
+$('#btnListen').addEventListener('click',()=>{ initAudio(); plStop(true); stopLoop(); seq.step=0; settings.loop=true; saveSettings(); startLoop(); toast('♪ '+curSong.name); });
+$('#btnSave').addEventListener('click',()=>{ addToPlaylist(); fillWin(); });
+$('#btnNext').addEventListener('click',()=>confirmLeave(()=>{ plStop(true); turnPage(()=>{ newGame(G.diff); book.classList.remove('won'); }); if(settings.loop && !seq.on) startLoop(); }));
+$('#btnCloseBook').addEventListener('click',()=>confirmLeave(closeBook));
+
+/* si termina una libreta y se va sin guardar la canción: pantallita de "¿segura?" */
+const songSaved = () => !!G && playlist.some(p=>p.seed===G.songSeed && p.sol===G.sol.join(''));
+let leaveThen=null;
+function confirmLeave(then){
+  if(!(G && G.done && book.classList.contains('won')) || songSaved()){ then(); return; }
+  leaveThen=then; $('#manipTxt').textContent=frase('manip'); $('#leaveModal').classList.add('on');
+  if(ac){ const t=ac.currentTime; voice('glass',curSong.notes[4],t,.25,0); voice('glass',curSong.notes[2],t+.35,.22,0); voice('glass',curSong.notes[0],t+.7,.2,0); }
+}
+function closeLeave(wait=250){ $('#leaveModal').classList.remove('on'); const f=leaveThen; leaveThen=null; if(f) setTimeout(f,wait); }
+$('#btnLeaveSave').addEventListener('click',()=>{ addToPlaylist(); fillWin(); closeLeave(1400); });
+$('#btnLeaveGo').addEventListener('click',()=>{ toast('adiós, '+curSong.name+',,, 🕊️'); closeLeave(1600); });
+
+/* ---------- playlist ---------- */
+let playlist = load('rv-playlist') || [];
+function addToPlaylist(){
+  if(!G) return;
+  const sol=G.sol.join('');
+  if(playlist.some(p=>p.seed===G.songSeed && p.sol===sol)) return;
+  playlist.unshift({name:curSong.name, seed:G.songSeed, mood:curSong.mood, sol, diff:G.diff, date:new Date().toLocaleDateString('es')});
+  store('rv-playlist',playlist); renderPlaylist(); toast('Guardada: '+curSong.name);
+}
+const IC_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const IC_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function renderPlaylist(){
+  const ul=$('#plist'); ul.innerHTML='';
+  if(!playlist.length){ ul.innerHTML='<li class="empty">Aún no hay canciones. Termina una libreta y guárdala.</li>'; return; }
+  playlist.forEach((p,idx)=>{
+    const li=document.createElement('li'); if(plNow && plNow.idx===idx) li.classList.add('playing');
+    li.innerHTML=`<div><b></b><small>${DIFFS[p.diff]?DIFFS[p.diff].name:''} · ${p.date}</small></div><button class="pl" aria-label="Reproducir">${IC_PLAY}</button><button class="rm" aria-label="Quitar">${IC_DEL}</button>`;
+    li.querySelector('b').textContent=p.name;
+    li.querySelector('.pl').addEventListener('click',()=>plPlay(idx));
+    li.querySelector('.rm').addEventListener('click',()=>{ if(plNow && plNow.idx===idx) plStop(); playlist.splice(idx,1); store('rv-playlist',playlist); renderPlaylist(); });
+    ul.appendChild(li);
+  });
+}
+function plPlay(idx){
+  initAudio(); const p=playlist[idx];
+  stopLoop(); plNow={idx, vals:p.sol.split('').map(Number), song:makeSong(p.seed, p.mood||'t')};
+  applyFx(plNow.song); seq.step=0; startLoop();
+  $('#nowName').textContent=p.name; $('#nowbar').classList.add('on'); renderPlaylist();
+}
+function plStop(silent){
+  if(!plNow) return; plNow=null; $('#nowbar').classList.remove('on');
+  stopLoop(); applyFx(curSong); renderPlaylist();
+  if(!silent && settings.loop) startLoop();
+}
+$('#btnNowStop').addEventListener('click',()=>plStop());
+
+/* ---------- ajustes ---------- */
+$('#btnLoop').addEventListener('click',()=>{ initAudio(); if(seq.on){ stopLoop(); settings.loop=false; toast(frase('pausa')); } else { settings.loop=true; startLoop(); } saveSettings(); updLoopBtn(); });
+document.querySelectorAll('.tools button').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.t; if(t==='undo') undo(); else if(t==='erase') erase(); else if(t==='hint') hint(); else { notesMode=!notesMode; render(); }
+}));
+const openDrawer=()=>{ $('#drawer').classList.add('open'); $('#scrim').classList.add('on'); };
+const closeDrawer=()=>{ $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); };
+$('#btnMenu').addEventListener('click',openDrawer); $('#btnClose').addEventListener('click',closeDrawer); $('#scrim').addEventListener('click',closeDrawer);
+$('#btnNew').addEventListener('click',()=>{ closeDrawer(); confirmLeave(closeBook); });
+$('#btnSeed').addEventListener('click',()=>Marble.reseed());
+/* peines: dibujito de cada uno + bloqueo por libretas */
+const COMB_ICON = {
+  recto:   'M2 6h30M2 11h30M2 16h30',
+  fino:    'M2 4h30M2 8h30M2 12h30M2 16h30M2 20h30',
+  zigzag:  'M2 7l5-4 5 4 5-4 5 4 5-4 5 4M2 17l5-4 5 4 5-4 5 4 5-4 5 4',
+  ola:     'M2 7c4-5 7 5 11 0s7 5 11 0 6 4 8 2M2 17c4-5 7 5 11 0s7 5 11 0 6 4 8 2',
+  espiral: 'M17 11c0-1 1-2 2-1s1 3-1 4-5 0-5-3 3-6 7-5 6 5 3 8-9 3-10-1',
+  corazon: 'M17 20C9 14 6 11 6 7.5 6 4.5 9 3 11.5 3c2 0 4 1.5 5.5 3.5C18.5 4.5 20.5 3 22.5 3 25 3 28 4.5 28 7.5 28 11 25 14 17 20Z',
+};
+function renderCombs(){
+  const n=PROGRESS.libretas, box=$('#combs'); box.innerHTML='';
+  $('#progressTxt').textContent = `libretas terminadas: ${n}`;
+  COMBS.forEach(c=>{
+    const ok=n>=c.at, b=document.createElement('button'); b.className=ok?'':'locked';
+    b.innerHTML=`<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${COMB_ICON[c.id]}"/></svg>${c.name}${ok?'':`<small>🔒 ${c.at} libreta${c.at>1?'s':''}</small>`}`;
+    b.addEventListener('click',()=>{
+      if(!ok){ toast(`se desbloquea con ${c.at} libreta${c.at>1?'s':''} terminada${c.at>1?'s':''} (llevas ${n})`); return; }
+      closeDrawer(); Marble.comb(c.id);
+    });
+    box.appendChild(b);
+  });
+}
+renderCombs();
+
+/* modo tanque: jugar solo con la tinta, sin la libreta */
+let tankMode=false;
+function renderTankCombs(){
+  const box=$('#tankCombs'); box.innerHTML='';
+  COMBS.filter(c=>PROGRESS.libretas>=c.at).forEach(c=>{
+    const b=document.createElement('button'); b.setAttribute('aria-label','Peine '+c.name); b.title='Peine '+c.name;
+    b.innerHTML=`<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${COMB_ICON[c.id]}"/></svg>`;
+    b.addEventListener('click',()=>Marble.comb(c.id)); box.appendChild(b);
+  });
+}
+function enterTank(){ tankMode=true; closeDrawer(); renderTankCombs(); document.body.classList.add('tank'); initAudio(); toast('toca pa soltar tinta · arrastra pa moverla'); }
+function exitTank(){ tankMode=false; document.body.classList.remove('tank'); }
+$('#btnTank').addEventListener('click',enterTank);
+$('#btnTankBack').addEventListener('click',exitTank);
+$('#btnTankSeed').addEventListener('click',()=>Marble.reseed());
+$('#btnSong').addEventListener('click',()=>{ closeDrawer(); confirmLeave(()=>{ initAudio(); plStop(true); setSong(newSeed(), true, moodNow()); if(G && G.done) fillWin(); if(settings.loop && !seq.on) startLoop(); }); });
+
+/* pantalla completa */
+const fsEl=document.documentElement;
+const canFS=!!(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen);
+const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const IC_FS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const IC_FSX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+function toggleFS(){
+  if(!canFS){ toast('En iPhone: Compartir → "Agregar a inicio" para verlo en pantalla completa'); return; }
+  try{
+    if(isFS()) (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else { const p=(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl); if(p&&p.catch) p.catch(()=>toast('El navegador no dejó abrir pantalla completa')); }
+  }catch(e){ toast('El navegador no dejó abrir pantalla completa'); }
+}
+function updFS(){ $('#btnFull').innerHTML=isFS()?IC_FSX:IC_FS; $('#btnFull2').textContent=isFS()?'Salir de pantalla completa':'Pantalla completa'; }
+$('#btnFull').addEventListener('click',toggleFS); $('#btnFull2').addEventListener('click',()=>{ toggleFS(); closeDrawer(); });
+document.addEventListener('fullscreenchange',updFS); document.addEventListener('webkitfullscreenchange',updFS); updFS();
+
+/* tintas */
+const swEl=$('#swatches');
+function swatchBg(P){ const c=P.c; return `radial-gradient(circle at 28% 32%,${P.s} 0 9%,transparent 10%),radial-gradient(circle at 72% 68%,${P.v} 0 7%,transparent 8%),radial-gradient(ellipse at 18% 82%,${c[1%c.length]} 0 28%,transparent 29%),radial-gradient(ellipse at 82% 18%,${c[2%c.length]} 0 32%,transparent 33%),linear-gradient(135deg,${c[0]},${c[3%c.length]})`; }
+function renderSwatches(){
+  swEl.innerHTML='';
+  [...Object.entries(PALETTES), ['custom',null]].forEach(([k,P])=>{
+    const b=document.createElement('button'); b.className='swatch'+(settings.pal===k?' on':'');
+    if(k==='custom'){ const cs=settings.custom; b.innerHTML=`<i style="background:${cs.length?`conic-gradient(${cs.map((c,j)=>`${c} ${j/cs.length*100}% ${(j+1)/cs.length*100}%`).join(',')})`:'var(--paper2)'}">${cs.length?'':'+'}</i>Mi tanque`; }
+    else b.innerHTML=`<i style="background:${swatchBg(P)}"></i>${P.name}`;
+    b.addEventListener('click',()=>{
+      settings.pal=k; saveSettings(); renderSwatches();
+      if(k!=='custom' || settings.custom.length) Marble.setPal();
+      render();
+    });
+    swEl.appendChild(b);
+  });
+  $('#customBox').classList.toggle('on', settings.pal==='custom');
+  renderInks();
+}
+function renderInks(){
+  const selEl=$('#inkSel'); selEl.innerHTML='';
+  for(let j=0;j<6;j++){ const s=document.createElement('span'), c=settings.custom[j];
+    if(c){ s.className='ink'; s.style.background=c; s.title='Quitar'; s.addEventListener('click',()=>{ settings.custom.splice(j,1); saveSettings(); renderSwatches(); }); }
+    selEl.appendChild(s); }
+  const box=$('#acrylics'); box.innerHTML='';
+  ACRYLICS.forEach(([name,h])=>{
+    const at=inkAt(h), locked=PROGRESS.libretas<at;
+    const b=document.createElement('button'); b.className='acr'+(settings.custom.includes(h)?' on':'')+(locked?' locked':''); b.style.background=h; b.title=name; b.setAttribute('aria-label',name);
+    b.addEventListener('click',()=>{
+      if(locked){ toast(`${name}: se desbloquea con ${at} libreta${at>1?'s':''} terminada${at>1?'s':''} (llevas ${PROGRESS.libretas})`); return; }
+      const i=settings.custom.indexOf(h);
+      if(i>=0) settings.custom.splice(i,1);
+      else if(settings.custom.length>=6){ toast('Máximo 6 tintas en el tanque'); return; }
+      else { settings.custom.push(h); Marble.dropColor(h); initAudio(); plip(); toast(name); }
+      saveSettings(); renderSwatches();
+    });
+    box.appendChild(b);
+  });
+}
+$('#btnFill').addEventListener('click',()=>{ if(!settings.custom.length){ toast('Elige al menos una tinta'); return; } settings.pal='custom'; saveSettings(); Marble.setPal(); renderSwatches(); closeDrawer(); });
+renderSwatches();
+
+[['sSize','size'],['sSpots','spots'],['sDrops','drops'],['sSpeed','speed'],['sVol','vol'],['sTempo','tempo']].forEach(([id,k])=>{
+  const el=$('#'+id); el.value=settings[k];
+  el.addEventListener('input',()=>{ settings[k]=parseFloat(el.value); saveSettings();
+    if(k==='vol' && master) master.gain.value=settings.vol;
+    if(k==='tempo' && ac) dly.delayTime.value=Math.min(2.5, stepOf(seqSong())*seqSong().dlySteps); });
+});
+$('#sLoop').checked=settings.loop; $('#sZen').checked=settings.zen;
+$('#sLoop').addEventListener('change',e=>{ settings.loop=e.target.checked; saveSettings(); if(settings.loop){ initAudio(); startLoop(); } else stopLoop(); });
+$('#sZen').addEventListener('change',e=>{ settings.zen=e.target.checked; saveSettings(); render(); });
+
+/* tocar el fondo: toque = gota de tinta, arrastrar = mover el líquido */
+let ptr=null;
+document.addEventListener('pointerdown', e=>{
+  if(e.target.closest('.book,.bar,.drawer,button,.scrim,.nowbar,.note,.modal,.tankbar,.tour')) return;
+  ptr={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:0};
+  $('#hintline').classList.add('gone');
+});
+document.addEventListener('pointermove', e=>{
+  if(!ptr || e.pointerId!==ptr.id) return;
+  const now=performance.now(), dt=Math.max(.008,(now-ptr.t)/1000);
+  Marble.stir(ptr.x,ptr.y,e.clientX,e.clientY,dt);
+  ptr.moved+=Math.hypot(e.clientX-ptr.x,e.clientY-ptr.y); ptr.x=e.clientX; ptr.y=e.clientY; ptr.t=now;
+});
+document.addEventListener('pointerup', e=>{
+  if(!ptr || e.pointerId!==ptr.id) return;
+  if(ptr.moved<10){ Marble.dropAt(ptr.sx,ptr.sy); plip(); inkTaps++; if(inkTaps===30||inkTaps===80||inkTaps===150) toast(frase('tinta')); }
+  ptr=null;
+});
+document.addEventListener('pointercancel',()=>{ ptr=null; });
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='f'||e.key==='F'){ toggleFS(); return; }
+  if(!G || coverClosed || G.done) return;
+  if(e.key>='1'&&e.key<='9'){ input(+e.key); return; }
+  if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){ erase(); return; }
+  if(e.key==='n'||e.key==='N'){ notesMode=!notesMode; render(); return; }
+  if(e.key==='z'||e.key==='Z'){ undo(); return; }
+  if(e.key===' '){ e.preventDefault(); $('#btnLoop').click(); return; }
+  const mv={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(mv){ e.preventDefault(); if(sel<0) sel=40; else { let r=RI[sel], c=CI[sel]; if(mv===-9) r=(r+8)%9; if(mv===9) r=(r+1)%9; if(mv===-1) c=(c+8)%9; if(mv===1) c=(c+1)%9; sel=r*9+c; } select(sel); }
+});
+
+setInterval(()=>{
+  if(!G || G.done || !started || coverClosed || tankMode || document.hidden) return;
+  G.time++; $('#mTime').textContent=fmtTime(G.time); if(G.time%5===0) save();
+  if(G.time%30===0) nightCheck();   // también si ya estaba jugando y se le hizo de madrugada
+},1000);
+
+/* ---------- chistecitos sueltos ---------- */
+let errStreak=0, inkTaps=0, nightShown=false, logoTaps=[];
+function nightCheck(){ const h=new Date().getHours(); if(!nightShown && h>=1 && h<5){ nightShown=true; setTimeout(()=>toast(frase('noche')),1600); } }
+document.querySelectorAll('[data-diff],#btnContinue').forEach(b=>b.addEventListener('click',nightCheck));
+// easter egg: tocar el logo 7 veces seguidas. Cada toque suena una nota que va subiendo
+// (notas, saltos e instrumento al azar: nunca suena igual) y el logo crece un poquito.
+let logoStep=0;
+const hopLogo=(el,s)=>{ el.style.setProperty('--s',s); el.style.setProperty('--r',(Math.random()<.5?-1:1)*(4+Math.random()*7)+'deg'); el.classList.remove('hop','dance'); void el.offsetWidth; el.classList.add('hop'); };
+document.querySelectorAll('.logo').forEach(l=>l.addEventListener('click',e=>{
+  e.stopPropagation(); initAudio();
+  const now=Date.now(); logoTaps=logoTaps.filter(t=>now-t<2500);
+  if(!logoTaps.length) logoStep=Math.floor(Math.random()*3);
+  logoTaps.push(now);
+  const n=logoTaps.length, ladder=[...curSong.notes, ...curSong.notes.map(f=>f*2)];
+  logoStep=Math.min(ladder.length-1, logoStep+(n>1?1+Math.floor(Math.random()*2):0));
+  const tim=pick(Math.random,['bell','glass','kalimba','marimba']);
+  voice(tim, ladder[logoStep], ac.currentTime+.005, .22+n*.02, Math.random()*1.2-.6, (Math.random()-.5)*8);
+  hopLogo(l, 1+n*.035);
+  if(n>=7){ logoTaps=[]; toast(frase('logo'));
+    setTimeout(()=>{ l.style.removeProperty('--s'); l.classList.remove('hop'); void l.offsetWidth; l.classList.add('dance'); },320);
+    for(let k=0;k<14;k++) setTimeout(()=>{ Marble.ping(); plip(.1); },k*90);
+    const t=ac.currentTime+.08; shuffle(ladder.slice(-9)).forEach((f,k)=>voice('glass',f,t+k*.07,.16,(k-4)/5)); }
+}));
+// de vez en cuando el logo baila solito, pa que den ganas de tocarlo
+(function danceLater(){
+  setTimeout(()=>{
+    const vis=[...document.querySelectorAll('.logo')].filter(el=>el.offsetParent && el.getBoundingClientRect().width>20 && !el.closest('.note'));
+    if(vis.length && !document.hidden && !logoTaps.length){ const el=pick(Math.random,vis); el.classList.remove('dance','hop'); void el.offsetWidth; el.classList.add('dance'); }
+    danceLater();
+  }, 7000+Math.random()*13000);
+})();
+
+// mensajito al azar: ~45% de las sesiones no sale nunca; si sale, puede ser al tiro, a los minutos o pasada una hora
+const rndR=(a,b)=>a+Math.random()*(b-a);
+function showNote(txt){
+  const n=$('#note'); $('#noteTxt').textContent=txt; n.classList.add('on');
+  if(ac){ const t=ac.currentTime; voice('glass',curSong.notes[4]*2,t,.16,.5); voice('glass',curSong.notes[6]*2,t+.18,.14,.5); }
+  clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove('on'),9000);
+}
+$('#note').addEventListener('click',()=>$('#note').classList.remove('on'));
+(function surprise(){
+  if(Math.random()<.45) return;
+  const r=Math.random();
+  const ms = r<.25 ? rndR(8,90)*1000 : r<.65 ? rndR(3,25)*60000 : rndR(35,95)*60000;
+  const fire=()=>{
+    if(document.hidden){   // si justo no está mirando, espera a que vuelva y deja pasar un ratito
+      const v=()=>{ if(!document.hidden){ document.removeEventListener('visibilitychange',v); setTimeout(fire,rndR(4,40)*1000); } };
+      document.addEventListener('visibilitychange',v); return;
+    }
+    showNote(frase('mensajito'));
+    if(Math.random()<.15) setTimeout(fire, rndR(20,70)*60000);   // rara vez, un segundo mensajito
+  };
+  setTimeout(fire, ms);
+})();
+// texto chiquito de la tapa: distinto en cada visita (y saludo especial el 5 de enero)
+{ const d=new Date(); $('#tagline').textContent = (d.getMonth()===0 && d.getDate()===5) ? 'feliz cum 🎂 (5 de enero, obvio)' : frase('tapa'); }
+
+/* ---------- instalar como app (pantalla de inicio) ---------- */
+let installEvt=null;
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true;
+const inFrame = (()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })();
+addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvt=e; });
+addEventListener('appinstalled', ()=>{ installEvt=null; $('#installModal').classList.remove('on'); updInstall(); toast('Listo, ya estoy en tu pantalla de inicio 🖤'); });
+function updInstall(){ $('#btnInstall').style.display = isInstalled() ? 'none' : 'block'; }
+function installSteps(){
+  const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(inFrame) return ['Abre la página propia del juego en el navegador (no dentro de otra app) y vuelve a tocar este botón.'];
+  if(ios && !/Safari/.test(ua.replace(/CriOS|FxiOS|EdgiOS/,'x'))) return ['Ábreme en Safari (en iPhone solo Safari deja agregar apps).','Toca Compartir (el cuadrito con la flechita ⬆️).','Elige "Agregar a inicio".'];
+  if(ios) return ['Toca Compartir (el cuadrito con la flechita ⬆️), abajo o arriba.','Baja y elige "Agregar a inicio".','Toca "Agregar". Listo 🖤'];
+  if(/Android/.test(ua)) return ['Toca el menú ⋮ del navegador (arriba a la derecha).','Elige "Instalar app" o "Agregar a la pantalla principal".'];
+  return ['En la barra de direcciones toca el iconito de instalar (una pantalla con flechita).','O en el menú del navegador: "Instalar Rosado sudoku".'];
+}
+function openInstall(){
+  closeDrawer();
+  const ol=$('#installSteps'); ol.innerHTML='';
+  if(!installEvt) installSteps().forEach(s=>{ const li=document.createElement('li'); li.textContent=s; ol.appendChild(li); });
+  $('#btnInstallGo').style.display = installEvt ? 'block' : 'none';
+  $('#installModal').classList.add('on');
+}
+$('#btnInstall').addEventListener('click',openInstall);
+$('#btnInstallClose').addEventListener('click',()=>$('#installModal').classList.remove('on'));
+$('#btnInstallGo').addEventListener('click',async()=>{
+  if(!installEvt) return; installEvt.prompt();
+  try{ await installEvt.userChoice; }catch(e){} installEvt=null; $('#installModal').classList.remove('on');
+});
+updInstall();
+// guarda la app pa que abra al tiro y funcione sin internet (solo en la página propia, con https)
+if('serviceWorker' in navigator && location.protocol==='https:' && !inFrame){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+/* ---------- recorrido (primera vez, o desde ajustes) ----------
+   t: qué se ilumina (selector CSS, o null = al centro). Edita los textos libremente. */
+const TOUR_A = [
+  {t:null,         txt:'Holi 👋 Esta libreta es pa ti. Te muestro cómo funciona, prometo que es cortito,,,'},
+  {t:'.cv-menu',   txt:'Pa abrir la libreta elige una dificultad. Difícil es pa cuando andes con hiperfoco 🤓☝🏻'},
+  {t:null,         txt:'Lo de atrás es un tanque de marmolado de verdad: toca pa soltar tinta y arrastra pa moverla. (la tinta no es gratis,,, bromita)', fx:()=>{ Marble.ping(); Marble.ping(); Marble.ping(); }},
+  {t:'#btnLoop',   txt:'Cada número es una nota y el tablero se toca solito. Cada libreta trae su propia canción, y cambia según la hora del día.'},
+  {t:'#btnMenu',   txt:'Acá están los ajustes: tintas, peines, tu playlist y el modo pa jugar solo con la tinta. Terminando libretas se desbloquean tintas y peines nuevos.'},
+  {t:'#btnFull',   txt:'Pantalla completa, pa que nada te distraiga (ni los reels 🧍‍♂️)'},
+  {t:'.label .logo',txt:'Y este logo,,, nada. No lo toquís. En serio. 🧍‍♂️'},
+  {t:null,         txt:'Tip: en ajustes puedes dejarme en tu pantalla de inicio, como app. No ocupa espacio, prometido 🤞', skip:()=>isInstalled()},
+  {t:null,         txt:'Eso. Ahora a jugar. Libertad de acción (pero no tanta) 🖤', last:'vamos'},
+];
+const TOUR_B = [
+  {t:'#board',     txt:'Este es el tablero. Toca una casilla y después un número. Cada número suena distinto, y si te equivocas suena desafinado (sin juzgar,,,)'},
+  {t:'#pad',       txt:'Los números. El chiquitito de la esquina dice cuántos te faltan de cada uno.'},
+  {t:'#btnNotes',  txt:'Notas: pa anotar con lápiz los números posibles, como en las libretas de verdad.'},
+  {t:'.tools [data-t=hint]', txt:'Pista, por si te atoras. No le cuentes A NADIE.'},
+  {t:null,         txt:'Cuando completes una fila, columna o caja, suena su melodía. Y cuando termines la libreta,,, ya vas a ver 🫂', last:'dale'},
+];
+let tourFlags = Object.assign({a:false,b:false}, load('rv-tour')||{});
+let tourRun=null;
+function placeTour(){
+  if(!tourRun) return;
+  const st=tourRun.steps[tourRun.i], hole=$('#tourHole'), card=$('#tourCard');
+  const el = st.t ? [...document.querySelectorAll(st.t)].find(e=>e.offsetParent) : null;
+  const cw=card.offsetWidth, ch=card.offsetHeight, m=12;
+  if(!el){ hole.classList.add('none'); card.style.left=(innerWidth-cw)/2+'px'; card.style.top=Math.max(m,(innerHeight-ch)/2)+'px'; return; }
+  hole.classList.remove('none');
+  const r=el.getBoundingClientRect(), p=8;
+  Object.assign(hole.style,{left:(r.left-p)+'px',top:(r.top-p)+'px',width:(r.width+p*2)+'px',height:(r.height+p*2)+'px'});
+  let top = r.bottom+p+14; if(top+ch>innerHeight-m) top = r.top-p-14-ch; if(top<m) top = Math.max(m, innerHeight-ch-m);
+  const left = Math.min(Math.max(m, r.left+r.width/2-cw/2), innerWidth-cw-m);
+  card.style.left=left+'px'; card.style.top=top+'px';
+}
+function showTourStep(){
+  const {steps,i}=tourRun, st=steps[i];
+  $('#tourTxt').textContent=st.txt; $('#tourCount').textContent=`${i+1}/${steps.length}`;
+  $('#tourNext').textContent = i===steps.length-1 ? (st.last||'listo') : 'siguiente';
+  $('#tourSkip').style.visibility = i===steps.length-1 ? 'hidden' : 'visible';
+  requestAnimationFrame(placeTour);
+  if(st.fx) st.fx();
+  if(ac){ const t=ac.currentTime; voice('kalimba', curSong.notes[Math.min(8,i)]*2, t, .12, (i%3-1)*.4); }
+}
+function runTour(steps, key, after){
+  if(tourRun) return;
+  steps=steps.filter(s=>!(s.skip && s.skip()));
+  tourRun={steps,i:0,key,after}; $('#tour').classList.add('on'); showTourStep();
+}
+function endTour(){
+  if(!tourRun) return; const {key,after}=tourRun; tourRun=null; $('#tour').classList.remove('on');
+  tourFlags[key]=true; store('rv-tour',tourFlags); if(after) after();
+}
+$('#tourNext').addEventListener('click',()=>{ initAudio(); if(tourRun.i>=tourRun.steps.length-1) return endTour(); tourRun.i++; showTourStep(); });
+$('#tourSkip').addEventListener('click',endTour);
+addEventListener('resize',()=>requestAnimationFrame(placeTour));
+function maybeTourB(){ if(!tourFlags.b && !coverClosed && !tankMode && G && !G.done) runTour(TOUR_B,'b'); }
+$('#btnTour').addEventListener('click',()=>{
+  closeDrawer(); exitTank(); tourFlags.b=false;
+  if(coverClosed) setTimeout(()=>runTour(TOUR_A,'a'),350);
+  else setTimeout(()=>runTour(TOUR_B,'b'),350);   // con la libreta abierta, muestra la parte del tablero
+});
+if(!tourFlags.a) setTimeout(()=>runTour(TOUR_A,'a'),1100);
+
+/* arranque */
+if(G && G.sol){
+  if(!G.songSeed) G.songSeed=newSeed();
+  setSong(G.songSeed,false);
+  if(!G.done) $('#btnContinue').style.display='block';
+  render();
+} else { G=null; $('#songName').textContent=curSong.name+' · '+MOODS[curSong.mood].name; }
+Marble.setPal();
+updLoopBtn(); renderPlaylist();
+requestAnimationFrame(()=>requestAnimationFrame(paintCover));
+let crt=null; addEventListener('resize',()=>{ clearTimeout(crt); crt=setTimeout(paintCover,200); });
+(function loop(){ Marble.draw(); processVis(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>
