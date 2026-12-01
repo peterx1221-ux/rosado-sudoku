@@ -123,6 +123,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .combs button svg{width:34px;height:22px}
 .combs button.locked{opacity:.4;border-style:dashed}
 .combs small{font-size:10px;opacity:.7}
+.combs button.tech{border-color:color-mix(in srgb,var(--accent) 65%,var(--ink))}
 .progress{font-size:13px;opacity:.75;margin:4px 0 0}
 .winpage .extra{font-size:14px;margin:-4px 0 10px;opacity:.75}
 .cv-label .sub{font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.6;margin-top:6px}
@@ -217,11 +218,47 @@ body.tank .hintline{opacity:0}
 /* modo tinta: también se esconde la barra de arriba (nombre, menú, pantalla completa, música) */
 .bar{transition:opacity .4s, transform .5s}
 body.tank .bar{opacity:0;transform:translateY(-30px);pointer-events:none!important}
-.tankbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,170%);display:flex;align-items:center;gap:6px;background:var(--paper) var(--noise);padding:6px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:16;transition:transform .5s cubic-bezier(.3,1.3,.5,1);max-width:calc(100vw - 24px)}
+.tankbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,170%);display:flex;flex-direction:column;align-items:stretch;gap:4px;background:var(--paper) var(--noise);padding:6px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:16;transition:transform .5s cubic-bezier(.3,1.3,.5,1);max-width:calc(100vw - 24px)}
 body.tank .tankbar{transform:translate(-50%,0)}
-.tankbar>button{border:0;border-radius:999px;padding:9px 14px;background:var(--ink);color:var(--paper);font-size:14px;white-space:nowrap}
-.tankbar>#btnTankSeed{background:transparent;color:var(--ink);font-size:18px;padding:6px 10px}
-.tankcombs{display:flex;gap:2px;overflow-x:auto}
+.tankrow{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.tankrow>button{border:0;border-radius:999px;padding:9px 14px;background:var(--ink);color:var(--paper);font-size:14px;white-space:nowrap}
+.tankrow>button.ic{background:transparent;color:var(--ink);font-size:18px;padding:0;width:38px;height:38px;display:grid;place-items:center}
+.tankrow>button.ic svg{width:20px;height:20px}
+#btnTankSing.off{opacity:.4}
+#btnTankSing.off::after{content:'';position:absolute;width:24px;height:1.8px;background:currentColor;transform:rotate(-45deg)}
+#btnTankSing{position:relative}
+#btnStamp{background:var(--accent)!important;color:#fff!important;font-style:italic}
+#btnTankBack{font-size:18px;padding:6px 14px}
+#btnTankOpts.on{background:var(--ink);color:var(--paper)}
+/* opciones del tanque: se despliegan sobre la barra */
+.tankopts{position:fixed;left:50%;bottom:calc(122px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),340px);background:var(--paper) var(--noise);border-radius:18px;padding:12px 16px 8px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:17;opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:opacity .25s,transform .3s cubic-bezier(.3,1.3,.5,1)}
+body.tank.opts .tankopts{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+body.tank.opts .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 425px)}
+body.tank.opts .inkrail{max-height:calc(100% - 440px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px))}
+.inkrail{transition:transform .5s cubic-bezier(.3,1.3,.5,1),max-height .3s}
+.tankopts label{display:block;font-size:13px;margin:0 0 6px}
+.tankopts input{display:block;width:100%;margin:2px 0 0;accent-color:var(--accent)}
+.tankcombs{display:flex;gap:2px;overflow-x:auto;justify-content:safe center;scrollbar-width:none}
+.tankcombs::-webkit-scrollbar{display:none}
+.tankcombs .tsep{flex:none;width:1px;margin:8px 4px;background:var(--line)}
+.tankcombs button.armed{background:var(--ink);color:var(--paper)}
+/* riel de tintas: al borde izquierdo, solo en el modo tanque */
+.inkrail{position:fixed;left:max(10px, env(safe-area-inset-left,0px));top:calc(max(env(safe-area-inset-top,0px), 12px) + 8px);max-height:calc(100% - 150px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:7px;padding:7px;background:var(--paper) var(--noise);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:16;overflow-y:auto;scrollbar-width:none;transform:translateX(-160%);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+.inkrail::-webkit-scrollbar{display:none}
+body.tank .inkrail{transform:none}
+.inkrail button{flex:none;width:30px;height:30px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);transition:transform .2s}
+.inkrail button.on{transform:scale(1.12);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+/* el tanque suena: la línea que lo recorre y los anillitos donde toca algo */
+.scanline{position:fixed;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:linear-gradient(transparent,rgba(255,255,255,.7) 12%,rgba(255,255,255,.7) 88%,transparent);box-shadow:0 0 14px rgba(255,255,255,.55);pointer-events:none;z-index:4;opacity:0;transition:opacity .8s;will-change:transform}
+body.tank.sing .scanline{opacity:.75}
+.inkring{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 10px rgba(255,255,255,.4);pointer-events:none;z-index:4;animation:inkring .9s ease-out forwards}
+@keyframes inkring{from{transform:scale(.25);opacity:.95}to{transform:scale(1.5);opacity:0}}
+/* estampar: el papel baja sobre el agua */
+.stampflash{position:fixed;inset:0;background:var(--paper) var(--noise);opacity:0;pointer-events:none;z-index:30}
+.stampflash.on{animation:stampfl 1.1s ease-in-out}
+@keyframes stampfl{0%{opacity:0;transform:translateY(-8%)}35%{opacity:.95;transform:none}60%{opacity:.95}100%{opacity:0}}
+.stampimg{display:block;width:100%;max-height:48vh;object-fit:cover;border-radius:3px;box-shadow:0 8px 20px rgba(0,0,0,.3);margin:0 0 12px}
+.plist li .plimg{width:38px;height:38px;object-fit:cover;border-radius:3px;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .tankcombs button{border:0;background:transparent;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;padding:0;flex:none}
 .tankcombs button svg{width:26px;height:18px}
 .tankcombs button:active{background:color-mix(in srgb,var(--accent) 25%,transparent)}
@@ -263,7 +300,7 @@ body.tank .tankbar{transform:translate(-50%,0)}
 .toast{position:fixed;left:50%;top:calc(max(env(safe-area-inset-top,0px), 22px) + 12px);transform:translate(-50%,-24px);opacity:0;visibility:hidden;pointer-events:none;background:var(--paper) var(--noise);padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;z-index:40;transition:transform .35s, opacity .3s, visibility 0s linear .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .35s, opacity .25s, visibility 0s}
 /* en el modo tinta los mensajes salen abajo, justo sobre la barrita */
-body.tank .toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translate(-50%,24px)}
+body.tank .toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 124px);transform:translate(-50%,24px)}
 body.tank .toast.on{transform:translate(-50%,0)}
 .nowbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,180%);display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:15;transition:transform .35s;font-size:14px;max-width:94vw}
 .nowbar.on{transform:translate(-50%,0)}
@@ -388,9 +425,33 @@ body.land .winpage>.btn,body.land .winpage>.winbtns{margin-top:8px!important;max
 <div class="nowbar" id="nowbar"><span>♪ <b id="nowName"></b> · de tu playlist</span><button id="btnNowStop">volver al juego</button></div>
 <div class="toast" id="toast"></div>
 <div class="tankbar" id="tankbar">
-  <button id="btnTankBack">← volver a la libreta</button>
   <div class="tankcombs" id="tankCombs"></div>
-  <button id="btnTankSeed" aria-label="Vaciar y volver a gotear">↺</button>
+  <div class="tankrow">
+    <button id="btnTankBack" aria-label="Volver a la libreta">←</button>
+    <button class="ic" id="btnTankSeed" aria-label="Vaciar y volver a gotear">↺</button>
+    <button class="ic" id="btnTankSing" aria-label="Silenciar el tanque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+    <button class="ic" id="btnTankSong" aria-label="Cambiar la música del tanque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 6 10 10 10h4M3 17h3c1.6 0 2.8-1.6 3.9-3.6M13.1 9.6C14.2 8.1 15.2 7 16 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+    <button class="ic" id="btnTankOpts" aria-label="Opciones del tanque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button id="btnStamp">estampar</button>
+  </div>
+</div>
+<div class="inkrail" id="inkRail"></div>
+<div class="tankopts" id="tankOpts">
+  <label>Tamaño de gotas <input type="range" data-k="size" min="0.4" max="2" step="0.05"></label>
+  <label>Manchitas <input type="range" data-k="spots" min="0" max="1" step="0.01"></label>
+  <label>Gotas que caen solas <input type="range" data-k="drops" min="0" max="1" step="0.01"></label>
+  <label>Corriente del agua <input type="range" data-k="speed" min="0" max="2" step="0.05"></label>
+  <label>Volumen <input type="range" data-k="vol" min="0" max="1" step="0.01"></label>
+  <label>Velocidad <input type="range" data-k="tempo" min="0.7" max="1.3" step="0.01"></label>
+</div>
+<div class="stampflash" id="stampFlash"></div>
+<div class="modal" id="stampModal">
+  <div class="mcard">
+    <img class="stampimg" id="stampImg" alt="">
+    <p><b id="stampName"></b></p>
+    <small>quedó estampada en tu playlist, con su canción ✓</small>
+    <button class="btn" id="btnStampOk">seguir pintando</button>
+  </div>
 </div>
 <div class="tour" id="tour"><div class="hole" id="tourHole"></div>
   <div class="tcard" id="tourCard"><p id="tourTxt"></p>
@@ -446,7 +507,7 @@ body.land .winpage>.btn,body.land .winpage>.winbtns{margin-top:8px!important;max
   <label>Manchitas <input type="range" id="sSpots" min="0" max="1" step="0.01"></label>
   <label>Gotas que caen solas <input type="range" id="sDrops" min="0" max="1" step="0.01"></label>
   <label>Corriente del agua <input type="range" id="sSpeed" min="0" max="2" step="0.05"></label>
-  <h3>Peines</h3>
+  <h3>Peines y técnicas</h3>
   <p class="progress" id="progressTxt"></p>
   <div class="combs" id="combs"></div>
   <button class="btn alt" id="btnSeed">Vaciar y volver a gotear</button>
@@ -467,6 +528,7 @@ body.land .winpage>.btn,body.land .winpage>.winbtns{margin-top:8px!important;max
   <button class="btn" id="btnInstall">Agregar a mi pantalla de inicio</button>
   <button class="btn alt" id="btnFull2">Pantalla completa</button>
   <button class="btn alt" id="btnTour">Ver el recorrido de nuevo</button>
+  <button class="btn alt" id="btnNews">Ver las novedades ✨</button>
   <button class="btn alt" id="btnLetter" style="display:none">Releer la carta del cumple 🎁</button>
   <button class="btn" id="btnNew">Nueva partida</button>
   <p class="foot">Cada número es una nota. El tablero se toca solito, casilla por casilla y fila por fila: mientras más lo llenas, más canción hay. Cada partida trae una canción distinta.</p>
@@ -477,6 +539,7 @@ body.land .winpage>.btn,body.land .winpage>.winbtns{margin-top:8px!important;max
 const NOMBRE = "Rosado Venganza";
 const DEDICATORIA = "Gran victoria para la mejor encuadernadora del mundo mundial ✦";
 /* --- regalito de cumpleaños --- */
+const PRUEBA = false;                      // true = versión de prueba: todas las tintas, peines y técnicas desbloqueadas (no toca el progreso guardado)
 const REGALO_ACTIVO = false;               // false = todo lo del regalo queda oculto (ni etiqueta, ni caja, ni carta)
 const CUMPLE_FECHA = '2027-01-05';         // desde este día (00:00) se puede abrir
 const MOSTRAR_CUENTA_REGRESIVA = true;     // false = la etiqueta no aparece antes del día
@@ -541,7 +604,7 @@ const FRASES = {
   ],
   gana: [
     'tesistavenganza: 1 · sudoku: 0', 'con esta van 20 velitas encendidas 🕯️', 'te sigo debiendo un ramo de porotos,,,',
-    'victoria x hoy', 'rosadovenganza: sodukista profesional de tiempo completo',
+    'victoria x hoy, mañana?? nocaxo,,,', 'rosadovenganza: sodukista profesional de tiempo completo',
     'quien es más loke: la q resuelve o el q hizo el sudoku',
     // del 2º chat
     '¿crees que en Júpiter haya otra encuadernadora como tú? yo no creo', 'rosadovenganza no descansa,,..,',
@@ -556,14 +619,14 @@ const FRASES = {
     'pausa activa a las 3 de la mañana 🤨', 'COMO VAMOS A TENER Q DORMIR TODOS LOS DIAAS???'],
   tapa: ['edición limitada (1 de 1)', 'encuadernación artesanal de números', 'v de vendetta',
     'notecansestodavia', 'páginas de queso no incluidas', 'la OCTAVA,,, (pero esta es pa usté)',
-    'rosadovenganza no descansa,,..,', 'mini libreta cn mini números'],
+    'rosadovenganza no descansa,,..,', 'mini libreta cn mini números','Aqui denuevo?? que weno 🖤', 'x cada partida que ganes m debes TRES libretas chikitas, no lo digo yo, lo dice el sodoku', 'sodoku o SUdoku?? ya ni se a estas alturas,,,,,', 'tanto te va a gustar el sodoku?? vieja numeróloga'],
   logo: ['v de vendetta 🖤', 'besito en la frente muakis', 'x cada vez que veas ESTO m debes sinco luka,,,,', 'rosao x q vosai :3',
-    'PQ SOI UN SER DE AMOR 🫀', 'q ganas de ser una planta, compañero 🌱', '🫦'],
+    'PQ SOI UN SER DE AMOR 🫀', 'q ganas de ser una planta, compañero 🌱', '🫦', 'llevas contado cuanto me debes?? te voy a cobrar,,,', 'Tkm'],
   // mensajito que aparece a lo random (a veces nunca, a veces al tiro, a veces después de una hora)
   mensajito: ['Si ves esto, mándame un mensajito po, no seai así,,,,', 'Oye, acuérdate de mí po, ingrata',
     '¿Y? ¿Cuándo me hablai? 🧍‍♂️', 'Este mensaje se autodestruye si no me escribes,,,,',
-    'Hola, soy el sudoku. Dice el Pedro que le hables,,,,', 'Ya po, un mensajito nomás, no cuesta na 🫂',
-    'Te estoy mirando desde el código,,,, escríbeme', 'Libertad de acción,,,, (pero háblame)'],
+    'Hola, soy el sudoku. Dice el PELAO que le hables,,,,', 'Ya po, un mensajito nomás, no cuesta na 🫂',
+    'Te estoy mirando desde el código,,,, escríbeme', 'oye,,,, no nada', 'Te estoy viendo x la camara aber mandate un bsito 💋', 'y el Igor?? que se juegue unas partidas po', 'MALDITO SEAS ESTADO DE ISRAEL', 'mándate un flí flá,,,,,' ],
   // texto chiquito de la pantallita "¿segura que no quieres guardar la canción??"
   manip: ['(no es manipulación emocional)', '(si uno sabe y es consciente de la manipulación no es taan manipulación)',
     '(SI LO HAGO COMO UNA HUMORADA TAMPOCO ME VUELVE MANIPULADOR SABI???)', '(lo tomé como manipulación emocional,,..)'],
@@ -600,7 +663,7 @@ const saveProgress = () => store('rv-progress', PROGRESS);
 const INK_START = ['#d6246e','#f48fb1','#f7c518','#1fb5b5','#33b5e5','#6f3cb4','#17141a','#f4efe6'];
 const INK_ORDER = ['#f2654a','#1e9e6a','#b79ce6','#d7263d','#f2e24b','#1d5fc4','#f7c6d9','#f28c28',
                    '#7fd6b4','#c98b2b','#2b3a9e','#7a2856','#c9a24a','#6b7a2e','#6b4a33','#4a5560'];
-const inkAt = h => (PROGRESS.giftAll || INK_START.includes(h)) ? 0 : Math.floor(INK_ORDER.indexOf(h)/2)+1;
+const inkAt = h => (PRUEBA || PROGRESS.giftAll || INK_START.includes(h)) ? 0 : Math.floor(INK_ORDER.indexOf(h)/2)+1;
 const COMBS = [
   {id:'recto',   name:'Recto',   at:0},
   {id:'fino',    name:'Fino',    at:1},
@@ -609,10 +672,21 @@ const COMBS = [
   {id:'espiral', name:'Espiral', at:7},
   {id:'corazon', name:'Corazón', at:10},
 ];
+/* técnicas de ebru (tap: se aplican donde toques el agua; si no, en todo el tanque) */
+const TECHS = [
+  {id:'battal',    name:'Battal',     at:2,  info:'piedras: gotas por todo el tanque'},
+  {id:'gelgit',    name:'Gel-git',    at:4,  info:'ida y vuelta'},
+  {id:'hiel',      name:'Hiel',       at:6,  info:'abre un claro (y un silencio)', tap:true},
+  {id:'nonpareil', name:'Nonpareil',  at:8,  info:'ida y vuelta + peine finito'},
+  {id:'pavo',      name:'Pavo real',  at:12, info:'el clásico de las plumas'},
+  {id:'tulipan',   name:'Tulipán',    at:15, info:'una flor donde toques', tap:true},
+];
+const owned = x => PRUEBA || PROGRESS.giftAll || PROGRESS.libretas>=x.at;
 function unlocksAt(n){
   const inks=ACRYLICS.filter(([,h])=>inkAt(h)===n).map(([name])=>'tinta '+name);
   const combs=COMBS.filter(c=>c.at===n).map(c=>'peine '+c.name);
-  return [...inks,...combs];
+  const techs=TECHS.filter(c=>c.at===n).map(c=>'técnica '+c.name);
+  return [...inks,...combs,...techs];
 }
 const hex = c => [1,3,5].map(j=>parseInt(c.slice(j,j+2),16)/255);
 const lum = h => { const [r,g,b]=hex(h); return .3*r+.59*g+.11*b; };
@@ -683,16 +757,16 @@ const mtof = m => 440*Math.pow(2,(m-69)/12);
 /* m: en qué momentos del día puede sonar cada escala
    (m = mañana 6–12, t = tarde 12–19, n = noche 19–24, d = madrugada 0–6) */
 const SCALES = [
-  {s:[0,3,5,7,10],     p:'aeol',  m:'tnd'},  // pentatónica menor
-  {s:[0,2,3,7,9],      p:'dor',   m:'mtn'},  // kumoi
-  {s:[0,2,3,5,7,10],   p:'aeol',  m:'tnd'},  // menor hexatónica
-  {s:[0,2,4,7,9],      p:'maj',   m:'mt'},   // pentatónica mayor
-  {s:[0,2,4,6,7,11],   p:'lyd',   m:'mt'},   // lidia flotante
-  {s:[0,2,4,7,9,11],   p:'hex',   m:'mtn'},  // mayor hexatónica
-  {s:[0,3,5,7,10],     p:'dor',   m:'tn'},
-  {s:[0,2,3,5,7,9,10], p:'dor',   m:'tn'},   // dórica completa
-  {s:[0,1,5,7,10],     p:'insen', m:'nd'},   // in-sen (japonesa, oscura y suspendida)
-  {s:[0,2,3,7,8],      p:'hira',  m:'nd'},   // hirajoshi (japonesa, melancólica)
+  {s:[0,3,5,7,10],     p:'aeol',  m:'tnd', n:'pentatónica menor'},  // pentatónica menor
+  {s:[0,2,3,7,9],      p:'dor',   m:'mtn', n:'kumoi'},  // kumoi
+  {s:[0,2,3,5,7,10],   p:'aeol',  m:'tnd', n:'menor hexatónica'},  // menor hexatónica
+  {s:[0,2,4,7,9],      p:'maj',   m:'mt', n:'pentatónica mayor'},  // pentatónica mayor
+  {s:[0,2,4,6,7,11],   p:'lyd',   m:'mt', n:'lidia flotante'},  // lidia flotante
+  {s:[0,2,4,7,9,11],   p:'hex',   m:'mtn', n:'mayor hexatónica'},  // mayor hexatónica
+  {s:[0,3,5,7,10],     p:'dor',   m:'tn', n:'pentatónica dórica'},
+  {s:[0,2,3,5,7,9,10], p:'dor',   m:'tn', n:'dórica'},  // dórica completa
+  {s:[0,1,5,7,10],     p:'insen', m:'nd', n:'in-sen'},  // in-sen (japonesa, oscura y suspendida)
+  {s:[0,2,3,7,8],      p:'hira',  m:'nd', n:'hirajoshi'},  // hirajoshi (japonesa, melancólica)
 ];
 /* cómo suena cada momento del día */
 const MOODS = {
@@ -761,8 +835,16 @@ function genericName(r){
   }
   return noun+' en calma';
 }
-const TIMBRES = ['bell','glass','kalimba','felt','pluck','marimba','breath'];
-function makeSong(seed, mood='t'){
+/* instrumentos de las canciones nuevas (v2). Las canciones guardadas antes (v1) siguen
+   usando M.tim, así suenan igual que cuando ella las guardó. */
+const TIM2 = {
+  m: ['bell','kalimba','marimba','pluck','glass','felt','musicbox','celesta','harp','steel','water','vibes','toypiano','chime'],
+  t: ['bell','glass','kalimba','felt','pluck','marimba','breath','harp','vibes','flute','koto','water','celesta','bowl'],
+  n: ['glass','felt','breath','bell','kalimba','pluck','vibes','choir','bowl','flute','bowed','organ','harp','musicbox'],
+  d: ['glass','felt','breath','bell','choir','bowl','bowed','organ','flute','chime','mute','celesta'],
+};
+const SONG_V = 2;
+function makeSong(seed, mood='t', v=SONG_V){
   const M=MOODS[mood]||MOODS.t, r=rng(seed), pool=SCALES.filter(s=>s.m.includes(mood));
   const sc=pick(r,pool.length?pool:SCALES), prog=pick(r,PROGS[sc.p]);
   const root=M.root[0]+Math.floor(r()*(M.root[1]-M.root[0]+1)), mel=root+12, L=sc.s.length;
@@ -777,7 +859,9 @@ function makeSong(seed, mood='t'){
     pad: pick(r,['warm','airy','glass']), tex: pick(r,M.tex),
     percAt: .3+r()*.3, padAt: .45+r()*.3,
     rev: M.rev[0]+r()*(M.rev[1]-M.rev[0]), dlySteps: pick(r,[2,3,4,6]), fb: .2+r()*.22, dsend: .08+r()*.12,
-    droneF: mtof(root-12),
+    droneF: mtof(root-12), v, scale:sc.s, root, scaleName:sc.n,
+    // v2: azar aparte (no mueve nada de lo de arriba) pa elegir entre más instrumentos
+    ...(v>=2 ? {timbres: shuffleR(rng((seed^0x9e3779b9)>>>0), TIM2[mood]||TIM2.t).slice(0,3)} : {}),
   };
 }
 let curSong = makeSong(newSeed(), moodNow());
@@ -849,11 +933,57 @@ setInterval(()=>{   // barrendero: desconecta lo que ya terminó de sonar
 function env(param,t,a,peak,dec){ param.setValueAtTime(0.0001,t); param.exponentialRampToValueAtTime(peak,t+a); param.exponentialRampToValueAtTime(0.0001,t+a+dec); }
 function osc(type,f,t,stop,detune=0){ const o=ac.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=detune; o.start(t); o.stop(stop); return o; }
 
+/* los de ataque suave empiezan un pelito antes, pa que el momento en que se "escuchan" caiga justo en el tiempo */
+const PREROLL = {choir:.08, bowed:.085, flute:.02, breath:.03, glass:.01, organ:.012};
 function voice(kind,freq,t,vel,pan=0,detune=0){
-  const g=ac.createGain(); out(g,pan,true,(t-ac.currentTime)+3.5);
+  if(PREROLL[kind]) t=Math.max(ac.currentTime, t-PREROLL[kind]);
+  const g=ac.createGain(); out(g,pan,true,(t-ac.currentTime)+4.6);
   let np=0;   // modo liviano: solo el parcial principal de cada instrumento
-  const part=(type,f,amp,att,dec)=>{ if(LITE && np++>0) return; const o=osc(type,f,t,t+att+dec+.1,detune), og=ac.createGain(); env(og.gain,t,att,amp,dec); o.connect(og); og.connect(g); };
+  const part=(type,f,amp,att,dec,dest=g)=>{ if(LITE && np++>0) return; const o=osc(type,f,t,t+att+dec+.1,detune), og=ac.createGain(); env(og.gain,t,att,amp,dec); o.connect(og); og.connect(dest); return o; };
+  // vibrato suave (en cents) pa los instrumentos que "respiran"
+  const vib=(o,rate,cents,delay=.15)=>{ if(LITE||!o) return; const l=osc('sine',rate,t,t+4), lg=ac.createGain(); lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(cents,t+delay+.3); l.connect(lg); lg.connect(o.detune); };
+  const lp=(fr,q=.7)=>{ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=fr; f.Q.value=q; f.connect(g); return f; };
   switch(kind){
+    /* --- instrumentos nuevos (uno por tinta, y también pa las canciones nuevas) --- */
+    case 'musicbox': part('sine',freq,vel*.9,.002,1.1); part('sine',freq*4,vel*.16,.001,.25); part('sine',freq*6.04,vel*.04,.001,.12); break;
+    case 'celesta':  part('sine',freq,vel*.85,.003,1.5); part('sine',freq*2,vel*.28,.003,.5); part('triangle',freq*4,vel*.035,.002,.2); break;
+    case 'toypiano': part('triangle',freq,vel*1.0,.002,.9); part('sine',freq*3.93,vel*.17,.001,.2); part('sine',freq*2,vel*.12,.002,.4); break;
+    case 'steel':    part('sine',freq,vel*.8,.004,.95); part('sine',freq*2,vel*.34,.004,.5); part('sine',freq*3,vel*.1,.004,.28); break;
+    case 'chime':    part('sine',freq*2,vel*.5,.002,2.6); part('sine',freq*2*2.76,vel*.11,.002,1.2); part('sine',freq*2*5.4,vel*.04,.002,.5); break;
+    case 'bowl':     part('sine',freq,vel*.5,.012,3.6); part('sine',freq*1.004,vel*.42,.012,3.4); part('sine',freq*2.71,vel*.08,.01,1.4); break;
+    case 'mute':     part('triangle',freq,vel*1.0,.004,.4,lp(freq*2.5)); part('sine',freq,vel*.5,.004,.55); break;
+    case 'water': {  // gotita: la nota "sube" muy rápido, como una gota que cae al agua
+      const o=osc('sine',freq*.8,t,t+.6), og=ac.createGain(); o.frequency.setValueAtTime(freq*.8,t); o.frequency.exponentialRampToValueAtTime(freq,t+.018); env(og.gain,t,.002,vel*1.15,.38); o.connect(og); og.connect(g);
+      if(!LITE){ const o2=osc('sine',freq*1.6,t+.07,t+.5), g2=ac.createGain(); o2.frequency.setValueAtTime(freq*1.6,t+.07); o2.frequency.exponentialRampToValueAtTime(freq*2,t+.085); env(g2.gain,t+.07,.002,vel*.18,.2); o2.connect(g2); g2.connect(g); }
+      break; }
+    case 'koto': {   // cuerda japonesa: brillante al principio y la nota se asienta
+      const o=osc('sawtooth',freq,t,t+1.6,detune), f=ac.createBiquadFilter(), og=ac.createGain();
+      o.frequency.setValueAtTime(freq*1.008,t); o.frequency.exponentialRampToValueAtTime(freq,t+.02);
+      f.type='lowpass'; f.Q.value=2; f.frequency.setValueAtTime(Math.min(5000,freq*9),t); f.frequency.exponentialRampToValueAtTime(freq*1.5,t+.7);
+      o.connect(f); f.connect(og); og.connect(g); env(og.gain,t,.003,vel*1.0,1.3); break; }
+    case 'harp': {
+      const o=osc('triangle',freq,t,t+2.4,detune), f=ac.createBiquadFilter(), og=ac.createGain();
+      f.type='lowpass'; f.frequency.setValueAtTime(3200,t); f.frequency.exponentialRampToValueAtTime(700,t+1.6);
+      o.connect(f); f.connect(og); og.connect(g); env(og.gain,t,.004,vel*.9,2.1);
+      part('sine',freq*2,vel*.1,.004,.8); break; }
+    case 'vibes': {  // vibráfono: con su temblorcito
+      const tg=ac.createGain(); tg.gain.value=1; tg.connect(g);
+      if(!LITE){ tg.gain.value=.7; const l=osc('sine',5.2,t,t+3), lg=ac.createGain(); lg.gain.value=.3; l.connect(lg); lg.connect(tg.gain); }
+      part('sine',freq,vel*.85,.003,2.4,tg); part('sine',freq*4,vel*.07,.002,.4,tg); break; }
+    case 'flute': {
+      const o=part('sine',freq,vel*.85,.04,1.35); vib(o,5,9,.25);
+      if(!LITE){ const s=ac.createBufferSource(); s.buffer=noise2; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq*2; f.Q.value=5;
+        const ng=ac.createGain(); env(ng.gain,t,.05,vel*.35,.5); s.connect(f); f.connect(ng); ng.connect(g); s.start(t,Math.random()*1.5); s.stop(t+.8); }
+      part('sine',freq*2,vel*.08,.1,.9); break; }
+    case 'choir': {  // "aah" de coro: dos voces levemente desafinadas por dos formantes
+      if(LITE){ part('triangle',freq,vel*.8,.25,1.8); break; }
+      const mix=ac.createGain(); [[700,6,1],[1150,7,.6]].forEach(([fr,q,a])=>{ const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=fr; f.Q.value=q; const fg=ac.createGain(); fg.gain.value=a; mix.connect(f); f.connect(fg); fg.connect(g); });
+      const eg=ac.createGain(); eg.connect(mix); env(eg.gain,t,.11,vel*2.6,2.0);
+      [-9,9].forEach(dt=>{ const o=osc('sawtooth',freq,t,t+2.4,detune+dt); vib(o,4.6,7,.3); o.connect(eg); });
+      part('sine',freq,vel*.3,.1,1.9); break; }
+    case 'organ':    part('square',freq,vel*.55,.025,1.7,lp(1300)); part('sine',freq*2,vel*.2,.025,1.4); break;
+    case 'bowed': {  // chelo suave
+      const o=part('sawtooth',freq,vel*.9,.12,2.0,lp(Math.min(1200,freq*3.5))); vib(o,5.3,12,.25); break; }
     case 'bell':    part('sine',freq,vel,.004,1.9); part('sine',freq*2,vel*.2,.004,.7); part('sine',freq*3.01,vel*.05,.004,.3); break;
     case 'glass':   part('sine',freq,vel*.8,.02,2.8); part('sine',freq*2.003,vel*.16,.04,1.6); part('sine',freq*4.007,vel*.04,.04,.8); break;
     case 'kalimba': part('sine',freq,vel,.002,1.2); part('sine',freq*5.4,vel*.1,.001,.1); part('triangle',freq*2,vel*.04,.002,.3); break;
@@ -906,7 +1036,7 @@ function perc(kind,t,s){
   else if(kind==='tick' && beat){ const o=osc('sine',down?2000:2600,t,t+.05), g=ac.createGain(); env(g.gain,t,.001,down?.035:.022,.025); o.connect(g); out(g,-.2,false); }
   else if(kind==='brush' && beat && !down){ const src=ac.createBufferSource(); src.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2200; f.Q.value=.7; const g=ac.createGain(); src.connect(f); f.connect(g); out(g,.1,false); env(g.gain,t,.01,.05,.16); src.start(t); src.stop(t+.25); }
 }
-function raindrop(t){ const f=1800+Math.random()*1600, o=osc('sine',f,t,t+.08), g=ac.createGain(); o.frequency.exponentialRampToValueAtTime(f*1.5,t+.03); env(g.gain,t,.001,.012+Math.random()*.012,.04); o.connect(g); out(g,Math.random()*1.6-.8,false); }
+function raindrop(t){ const f=1800+Math.random()*1600, o=osc('sine',f,t,t+.08), g=ac.createGain(); o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*1.5,t+.03); env(g.gain,t,.001,.012+Math.random()*.012,.04); o.connect(g); out(g,Math.random()*1.6-.8,false); }
 let texNodes=[];
 function startTexture(S){
   stopTexture(); if(!ac) return; const t=ac.currentTime;
@@ -929,7 +1059,8 @@ function stopTexture(){ if(!ac) return; const t=ac.currentTime; texNodes.forEach
 /* ---------- secuenciador: recorre las 81 casillas como partitura ---------- */
 const seq={on:false, step:0, next:0, timer:null}; const visQ=[];
 let plNow=null;
-const seqSong = () => plNow ? plNow.song : curSong;
+let tankSing=false, tankSong=null;   // el tanque suena (modo tanque)
+const seqSong = () => plNow ? plNow.song : (tankSing && tankSong) ? tankSong : curSong;
 const stepDur = () => stepOf(seqSong());
 function userProgress(){ let giv=0, ok=0; for(let i=0;i<81;i++){ if(G.puz[i]) giv++; else if(G.val[i]===G.sol[i]) ok++; } return ok/Math.max(1,81-giv); }
 function seqData(){
@@ -938,7 +1069,7 @@ function seqData(){
   return {vals:G.val, sol:G.sol, puz:G.puz, song:curSong, full:G.done, up:userProgress(), visual:true};
 }
 function startLoop(){ if(!ac || seq.on) return; seq.on=true; seq.step=seq.step-seq.step%9; seq.next=ac.currentTime+.1; seq.timer=setInterval(schedule,25); startTexture(seqSong()); updLoopBtn(); }
-function stopLoop(){ seq.on=false; clearInterval(seq.timer); visQ.length=0; if(headCell>=0) cells[headCell].classList.remove('head'); headCell=-1; stopTexture(); updLoopBtn(); }
+function stopLoop(){ seq.on=false; clearInterval(seq.timer); visQ.length=0; tankVis.length=0; scanLast=null; if(headCell>=0) cells[headCell].classList.remove('head'); headCell=-1; stopTexture(); updLoopBtn(); }
 function schedule(){
   if(ac.state!=='running') ac.resume().catch(()=>{});          // si el sistema pausó el audio, lo retoma
   if(seq.next < ac.currentTime-1) seq.next = ac.currentTime+.05; // si el teléfono se atrasó mucho, no intenta "ponerse al día"
@@ -948,6 +1079,8 @@ function schedule(){
   }
 }
 function playStep(s,t){
+  if(plNow && plNow.tank){ tankStep(s,t,plNow.tank,plNow.song,false); return; }
+  if(!plNow && tankSing && tankSong){ tankStep(s,t,null,tankSong,true); return; }
   const D=seqData(); if(!D) return; const S=D.song;
   const r=RI[s], c=CI[s], v=D.vals[s], up=D.full?1:D.up, row=S.rows[r];
   if(D.visual) visQ.push({t, i:s, head:true});
@@ -965,6 +1098,181 @@ function playStep(s,t){
     if(D.visual) visQ.push({t, i:s});
   }
 }
+/* ---------- el tanque suena: partitura de agua ----------
+   Una línea recorre el tanque de izquierda a derecha, un compás por vuelta.
+   El tanque se lee como grilla de 9×9: columna = tiempo del 9/8, fila = nota de la escala (arriba = agudo).
+   Suena donde la línea cruza un borde de color (un tanque parejo queda en silencio),
+   y cada tinta tiene su instrumento. El blanco es goma: silencio. */
+// qué instrumento es cada tinta: [timbre, octava] · 'bass' = el bajo · null = silencio.
+// Cada acrílico tiene el suyo; un color mezclado suena como el acrílico más parecido.
+const INK_TIMBRE = {
+  '#d6246e':['bell',0],    '#f48fb1':['musicbox',0], '#f7c6d9':['celesta',1],  '#d7263d':['koto',0],
+  '#f2654a':['steel',0],   '#f28c28':['marimba',0],  '#f7c518':['glass',1],    '#f2e24b':['chime',0],
+  '#c98b2b':['harp',0],    '#1e9e6a':['kalimba',0],  '#7fd6b4':['water',1],    '#6b7a2e':['bowed',-1],
+  '#1fb5b5':['pluck',0],   '#33b5e5':['vibes',0],    '#1d5fc4':['flute',0],    '#2b3a9e':['breath',-1],
+  '#b79ce6':['choir',0],   '#6f3cb4':['felt',0],     '#7a2856':['organ',-1],   '#c9a24a':['bowl',0],
+  '#6b4a33':['toypiano',0],'#4a5560':['mute',0],     '#17141a':['bass',0],     '#f4efe6':null,
+};
+const INK_RGB = ACRYLICS.map(([,h])=>[h,[1,3,5].map(j=>parseInt(h.slice(j,j+2),16))]);
+function inkVoice(r,g,b){
+  let best=null, bd=1e9;
+  for(const [h,[R,G,B]] of INK_RGB){ const dr=r-R, dg=g-G, db=b-B, d=2*dr*dr+4*dg*dg+3*db*db; if(d<bd){ bd=d; best=h; } }
+  return INK_TIMBRE[best]||null;
+}
+let tankGrid=null;
+const tankVis=[];
+function tankStep(s,t,frozen,S,live){
+  const c=CI[s], row=S.rows[RI[s]], sd=stepOf(S);
+  if(live && (!tankGrid || !LITE || c===0)){
+    const ng=Marble.grid();   // liviano: se lee una vez por compás
+    if(ng && tankGrid) gridMotion=Math.min(1, gridDiff(ng,tankGrid)/(LITE?55:16));   // cuánto cambió el tanque desde la última lectura
+    tankGrid=ng;
+  }
+  const g=frozen||tankGrid, m=live?tankMotion:0;
+  if(c===0){ pad(S.pad,row.chord,t,sd*9); if(S.bass!=='pulse') bass(row.bass,t,.16,2.2); }
+  if(live) tankVis.push({t,c});
+  if(!g) return;
+  const p=(c+8)%9, cand=[];
+  for(let r=0;r<9;r++){
+    const a=(r*9+c)*3, b=(r*9+p)*3;
+    const d=Math.hypot(g[a]-g[b], g[a+1]-g[b+1], g[a+2]-g[b+2]);
+    if(d>55-22*m){ const v=inkVoice(g[a],g[a+1],g[a+2]); if(v) cand.push({r,d,v}); }
+  }
+  if(live && t<tankHush) cand.length=0;   // la hiel abrió un claro
+  cand.sort((x,y)=>y.d-x.d);
+  let bassDone=false, n=0;
+  const acc = c%3===0 ? 1 : .82;
+  for(const k of cand){
+    // tanque quieto: hasta 3 notas y las extra solo con bordes fuertes (que respire). Revolviendo o peinando: más notas
+    if(n>=(m>.55?4:3) || (n===1 && k.d<110-45*m) || (n===2 && k.d<150-60*m) || (n===3 && k.d<120)) break;
+    const vel=Math.min(1,.45+k.d/300)*acc;
+    if(k.v[0]==='bass'){ if(bassDone) continue; bassDone=true; bass(row.bass*(k.r<4?2:1),t,.22*vel,1.2); }
+    else voice(k.v[0], S.notes[8-k.r]*Math.pow(2,k.v[1]), t, .36*vel, (c-4)/6);
+    if(live) tankVis.push({t, ring:[(c+.5)/9, (k.r+.5)/9]});
+    n++;
+  }
+  if(live) combNotes(t,S,g,sd,c,row);
+}
+/* las púas de los peines (y el punzón de las técnicas) tocan la tinta que van pisando.
+   Cada peine tiene su manera:
+   recto    arpegio parejo, en tiempos y medios tiempos, a la altura de cada púa
+   fino     brillito rápido: tresillos una octava arriba, suavecito
+   zigzag   la melodía sube y baja de a saltos, como el dibujo
+   ola      una nota por tiempo que ondula alrededor de la púa
+   espiral  la altura sale de qué tan lejos del centro va: escala que se abre (o se cierra)
+   corazón  latido: en cada pulso "pum-pum" con notas del acorde y un golpecito grave
+   gel-git  ida y vuelta: sube y baja de a un peldaño, rebotando
+   pavo     plumas: ola + brillito juntos
+   tulipán  sube y sube, como la flor que se abre */
+const comb={rr:0, ph:0, zz:0, gel:0, gdir:1, tul:0};
+function combNotes(t,S,g,sd,c,row){
+  const hs=Marble.heads(); if(!hs.length || t<tankHush) return;
+  const {lad}=tankLadder(S), L=lad.length;
+  const tags=[...new Set(hs.map(h=>h[2]))].slice(0,2);
+  const at=(h)=>{ const x=Math.max(0,Math.min(.999,h[0])), y=Math.max(0,Math.min(.999,1-h[1])), a=(Math.floor(y*9)*9+Math.floor(x*9))*3;
+    return {x,y,v:inkVoice(g[a],g[a+1],g[a+2]), idx:Math.round((1-y)*(L-1))}; };
+  const play=(p,idx,tt,vel,oct=0)=>{ if(!p.v) return; idx=Math.max(0,Math.min(L-1,idx));
+    if(p.v[0]==='bass') bass(row.bass,tt,.14,.8); else voice(p.v[0], mtof(lad[idx]+12*(p.v[1]+oct)), tt, vel, (p.x-.5)*1.4);
+    tankVis.push({t:tt, ring:[p.x,p.y]}); };
+  for(const tag of tags){
+    const mine=hs.filter(h=>h[2]===tag), next=()=>at(mine[(comb.rr++)%mine.length]);
+    switch(tag){
+      case 'recto': for(let j=0;j<2;j++){ const p=next(); play(p,p.idx,t+j*sd/2,j?.2:.26); } break;
+      case 'fino':  for(let j=0;j<3;j++){ const p=next(); play(p,p.idx,t+j*sd/3,.15,1); } break;
+      case 'zigzag':for(let j=0;j<2;j++){ const p=next(); comb.zz^=1; play(p,p.idx+(comb.zz?3:-2),t+j*sd/2,.24); } break;
+      case 'ola':   { const p=next(); comb.ph+=.85; play(p,p.idx+Math.round(2.4*Math.sin(comb.ph)),t,.28); break; }
+      case 'espiral': for(let j=0;j<2;j++){ const h=mine[(comb.rr++)%mine.length], p=at(h);
+        const rad=Math.min(1,Math.hypot((h[0]-.5)*innerWidth/innerHeight,h[1]-.5)/.55); play(p,Math.round(L*.25+rad*L*.7),t+j*sd/2,.24); } break;
+      case 'corazon': if(c%3===0){ const p=next(), pcs=row.chord.map(f=>Math.round(69+12*Math.log2(f/440)));
+          const near=m=>{ let b=lad[0],d=99; for(const x of lad){ if(Math.abs(x-m)<d && pcs.some(q=>(x-q)%12===0)){ d=Math.abs(x-m); b=x; } } return lad.indexOf(b); };
+          play(p,near(lad[p.idx]),t,.28); play(p,near(lad[p.idx]-4),t+sd*.5,.2); bass(row.bass,t,.12,.45); } break;
+      case 'gelgit': for(let j=0;j<2;j++){ const p=next(); comb.gel+=comb.gdir; if(Math.abs(comb.gel)>=3) comb.gdir*=-1; play(p,p.idx+comb.gel,t+j*sd/2,.24); } break;
+      case 'pavo':  { const p=next(); comb.ph+=.7; play(p,p.idx+Math.round(2*Math.sin(comb.ph)),t,.26); const q=next(); play(q,q.idx,t+sd/3,.13,1); play(q,q.idx+2,t+2*sd/3,.11,1); break; }
+      case 'tulipan': { const p=next(); play(p,Math.round(L*.3)+(comb.tul++%Math.round(L*.6)),t,.22); break; }
+      default: { const p=next(); play(p,p.idx,t,.24); }
+    }
+  }
+}
+/* sonidos propios de las técnicas que no son pasadas de punzón */
+let tankHush=0;   // hasta cuándo la hiel deja el tanque en silencio
+function techSound(id, x, y){
+  if(!ac || !tankMode) return;
+  const S=tankSong||curSong, {lad}=tankLadder(S), L=lad.length, sd=stepOf(S), u=sd/2, now=ac.currentTime+.02;
+  let t0=now; if(tankSing && seq.on){ const k=Math.max(0,Math.floor((seq.next-now)/u)); t0=Math.max(now, seq.next-k*u); }
+  const pal=getPal().c.map(inkRGB), pan=x!=null ? (x/innerWidth-.5)*1.4 : 0;
+  if(id==='battal'){   // piedras: una lluvia de notas sueltas durante un compás
+    for(let j=0;j<10;j++){ if(Math.random()<.25) continue; const v=inkVoice(...pal[Math.random()*pal.length|0]); if(!v || v[0]==='bass') continue;
+      voice(v[0], mtof(lad[Math.random()*L|0]+12*v[1]), t0+j*u, .2+Math.random()*.1, Math.random()*1.6-.8); }
+  }
+  if(id==='hiel'){     // un claro: un cuenco grave y un compás de silencio
+    tankHush=t0+sd*9; voice('bowl', mtof(lad[0]), t0, .4, pan);
+  }
+  if(id==='tulipan'){  // la flor se abre: arpegio que sube
+    const col = tankInk ? inkRGB(tankInk) : pal[0], v=inkVoice(...col)||['celesta',0];
+    const st=y!=null ? Math.round((1-y/innerHeight)*(L-1)*.6) : 2;
+    for(let j=0;j<6;j++) if(v[0]!=='bass') voice(v[0], mtof(lad[Math.min(L-1,st+j)]+12*v[1]), t0+j*u, .3-j*.025, pan);
+  }
+}
+/* cuánto se mueve el tanque (0–1): lo que cambió la tinta, el dedo revolviendo y los peines.
+   Con eso suena el agua (un susurro que sube con el movimiento) y se sueltan más notas. */
+let tankMotion=0, gridMotion=0, dragLevel=0, whoosh=null;
+function gridDiff(a,b){ let s=0; for(let i=0;i<243;i+=3) s+=Math.hypot(a[i]-b[i],a[i+1]-b[i+1],a[i+2]-b[i+2]); return s/81; }
+function whooshStart(){
+  if(!ac || (whoosh && whoosh.ac===ac)) return;
+  const t=ac.currentTime, src=ac.createBufferSource(); src.buffer=noise2; src.loop=true;
+  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.1; bp.frequency.value=400;
+  const g=ac.createGain(); g.gain.value=.0001; src.connect(bp); bp.connect(g); out(g,0,false,Infinity); src.start(t);
+  whoosh={ac,src,bp,g};
+}
+function whooshStop(){
+  if(!whoosh) return; const w=whoosh; whoosh=null; if(w.ac!==ac) return;
+  const t=ac.currentTime; w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(.0001,t,.3);
+  try{ w.src.stop(t+1.5); }catch(e){} setTimeout(()=>{ try{ w.g.disconnect(); }catch(e){} },2500);
+}
+function updMotion(){
+  const target=Math.max(gridMotion*.85, dragLevel, Marble.heads().length ? .6 : 0);
+  tankMotion += (target-tankMotion)*(target>tankMotion ? .12 : .03);   // sube rápido, se calma lento
+  dragLevel*=.93;
+  if(tankSing && (!whoosh || whoosh.ac!==ac)) whooshStart();   // (si el audio se rehízo, ej. al pasar a modo liviano)
+  if(whoosh && whoosh.ac===ac){ const now=ac.currentTime, m=tankMotion;
+    whoosh.g.gain.setTargetAtTime(.0001+.075*Math.pow(m,1.5), now, .12);
+    whoosh.bp.frequency.setTargetAtTime(300+2600*m, now, .15); }
+}
+/* revolver con el dedo: cada vez que el dedo cruza un peldaño de la escala, suena la tinta que pisa (a tempo, en medios tiempos) */
+let dragLast={idx:-1,t:0,wall:0};
+function dragNote(x,y){
+  if(!ac || !tankMode) return;
+  const S=tankSong||curSong, {lad}=tankLadder(S);
+  const idx=Math.round(Math.max(0,Math.min(1,1-y/innerHeight))*(lad.length-1));
+  if(idx===dragLast.idx) return;
+  const u=stepOf(S)/2, now=ac.currentTime+.01;
+  let t=now;
+  if(tankSing && seq.on){ const k=Math.max(0,Math.floor((seq.next-now)/u)); t=Math.max(now, seq.next-k*u); if(t<dragLast.t+u*.9) return; }
+  else if(performance.now()-dragLast.wall<110) return;
+  let col=null;
+  if(tankInk) col=inkRGB(tankInk);
+  else if(tankGrid){ const r=Math.min(8,Math.floor(y/innerHeight*9)), c=Math.min(8,Math.floor(x/innerWidth*9)), a=(r*9+c)*3; col=[tankGrid[a],tankGrid[a+1],tankGrid[a+2]]; }
+  const v=col ? inkVoice(...col) : ['glass',0];
+  dragLast={idx,t,wall:performance.now()};
+  if(!v || v[0]==='bass') return;
+  voice(v[0], mtof(lad[idx]+12*v[1]), t, .26, (x/innerWidth-.5)*1.4);
+  if(tankSing) tankVis.push({t, ring:[x/innerWidth, y/innerHeight]});
+}
+// la línea y los anillitos donde suena algo
+const scanEl=document.createElement('div'); scanEl.className='scanline'; document.body.appendChild(scanEl);
+let scanLast=null;
+function processTankVis(){
+  if(!ac || !tankMode){ return; }
+  updMotion(); if(!tankSing) return;
+  const now=ac.currentTime;
+  while(tankVis.length && tankVis[0].t<=now){
+    const e=tankVis.shift();
+    if(e.ring){ const el=document.createElement('i'); el.className='inkring'; el.style.left=(e.ring[0]*innerWidth)+'px'; el.style.top=(e.ring[1]*innerHeight)+'px'; document.body.appendChild(el); setTimeout(()=>el.remove(),950); }
+    else scanLast=e;
+  }
+  if(scanLast){ const f=Math.min(1,(now-scanLast.t)/stepOf(tankSong)); scanEl.style.transform=`translateX(${(((scanLast.c+.5+f)/9)%1)*innerWidth}px)`; }
+}
+
 let headCell=-1;
 function processVis(){
   if(!ac) return; const now=ac.currentTime;
@@ -991,8 +1299,9 @@ function specialTitle(){
 }
 function setSong(seed, announce, mood){
   mood = mood || (G && G.mood) || moodNow();
-  curSong=makeSong(seed, mood);
-  if(G){ if(G.songSeed!==seed) G.title=null; if(G.title) curSong.name=G.title; G.songSeed=seed; G.mood=mood; save(); }
+  const v = (G && G.songSeed===seed) ? (G.sv||1) : SONG_V;
+  curSong=makeSong(seed, mood, v);
+  if(G){ if(G.songSeed!==seed) G.title=null; if(G.title) curSong.name=G.title; G.songSeed=seed; G.mood=mood; G.sv=v; save(); }
   if(!plNow) applyFx(curSong);
   $('#songName').textContent=curSong.name+' · '+MOODS[mood].name; $('#winSong').textContent=curSong.name;
   if(announce) toast('♪ '+curSong.name);
@@ -1051,7 +1360,7 @@ function cellCenter(i){ const r=cells[i].getBoundingClientRect(); return [r.left
 function* units(){ for(let n=0;n<9;n++){ yield ['r'+n,rowCells(n)]; yield ['c'+n,colCells(n)]; yield ['b'+n,boxCells(n)]; } }
 function newGame(diff){
   const {puz,sol}=makePuzzle(DIFFS[diff].holes);
-  G={diff, puz, sol, val:puz.slice(), notes:Array(81).fill(0), hinted:Array(81).fill(0), time:0, mistakes:0, done:false, completed:{}, songSeed:newSeed(), mood:moodNow()};
+  G={diff, puz, sol, val:puz.slice(), notes:Array(81).fill(0), hinted:Array(81).fill(0), time:0, mistakes:0, done:false, completed:{}, songSeed:newSeed(), sv:SONG_V, mood:moodNow()};
   for(const [k,list] of units()) if(list.every(c=>G.val[c]===G.sol[c])) G.completed[k]=1;
   history=[]; sel=-1; notesMode=false; seq.step=0;
   G.title=specialTitle();
@@ -1127,7 +1436,7 @@ function fillWin(){
    - la tinta viaja con el fluido (advección MacCormack, bordes nítidos)
    - cada gota empuja la tinta que ya estaba, como en el marmolado real   */
 const Marble = (()=>{
-  const NOOP={draw(){},setPal(){},reseed(){},ping(){},splash(){},stir(){},dropAt(){},comb(){},dropColor(){}};
+  const NOOP={draw(){},setPal(){},reseed(){},ping(){},splash(){},stir(){},dropAt(){},comb(){},dropColor(){},tech(){},grid(){return null;},heads(){return [];},snapshot(){return null;},relayout(){},frameAvg:1/60};
   const cv=$('#marble');
   const gl=cv.getContext('webgl2',{antialias:false,depth:false,stencil:false,alpha:false});
   if(!gl || !gl.getExtension('EXT_color_buffer_float')){ document.body.classList.add('nogl'); return NOOP; }
@@ -1178,6 +1487,11 @@ const Marble = (()=>{
         float s=sqrt(max(0.,1.-rr*rr/(L*L))); vec2 src=d*s; src.x/=asp;
         vec3 outc=texture(u,pt+src).rgb;
         o=vec4(mix(c,outc,smoothstep(rr-px,rr+px,L)),1.); }`,
+    // muestreo: cada pixel de salida promedia 4×4 puntos dentro de su celda (sp = qué parte de la celda cubre)
+    look:  H+`uniform sampler2D u; uniform vec2 n; uniform float sp;
+      void main(){ vec2 c=(floor(vUv*n)+.5)/n; vec3 s=vec3(0.);
+        for(int i=0;i<4;i++) for(int j=0;j<4;j++) s+=texture(u,c+(vec2(i,j)-1.5)/4.*sp/n).rgb;
+        o=vec4(s/16.,1.); }`,
     show:  H+`uniform sampler2D u; uniform float t;
       float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       void main(){ vec3 c=texture(u,vUv).rgb; c+=(h(gl_FragCoord.xy+fract(t))-.5)*.03; o=vec4(c,1.); }`,
@@ -1245,7 +1559,9 @@ const Marble = (()=>{
   function drop(x,y,r,c){ run(P.drop,{u:dye.read,pt:[x,y],c,r,asp,seed:Math.random()*100,px:1.3/dye.h},dye.write); dye.swap(); }
   function dropNest(x,y,r){
     const base=getPal().c.map(hex), n=base.length, k=1+(Math.random()*3|0); let ci=Math.random()*n|0;
-    for(let j=0;j<k;j++){ drop(x,y,r*(1-j*.3),base[ci]); ci=(ci+1+(n>2?Math.random()*2|0:0))%n; }
+    const used=[];
+    for(let j=0;j<k;j++){ drop(x,y,r*(1-j*.3),base[ci]); used.push(base[ci].map(c=>Math.round(c*255))); ci=(ci+1+(n>2?Math.random()*2|0:0))%n; }
+    return used;
   }
   function spot(x,y){
     const p=getPal(), s=hex(p.s), v=hex(p.v), r=rnd(.006,.022)*settings.size, c=Math.random()<.65?s:v;
@@ -1269,18 +1585,19 @@ const Marble = (()=>{
   function force(u,v,fx,fy,r){ run(P.splat,{u:vel.read,pt:[u,v],c:[fx,fy,0],r,asp,vort:0},vel.write); vel.swap(); }
 
   /* peines: cada púa es un recorrido (lista de puntos en coordenadas 0–1) que empuja el agua */
-  const strokes=[]; let combVertical=false;
+  const strokes=[]; let combVertical=false, curTag='recto';   // curTag: qué peine/técnica hizo cada pasada (pa que suene distinto)
   const line=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1)));
   function tines(n, shape, r=.0005, dur=1.6){
     const t=performance.now()/1000, vert=combVertical;
     for(let k=0;k<n;k++){
       const p=(k+.5)/n, dir=k%2?1:-1;
       let pts=line(40,s=>{ const a=dir>0?-.05+1.1*s:1.05-1.1*s; const off=shape(s,k); return vert?[p+off,a]:[a,p+off]; });
-      strokes.push({pts,t0:t+k*.05,dur,r});
+      strokes.push({tag:curTag,pts,t0:t+k*.05,dur,r});
     }
     combVertical=!combVertical;
   }
   function comb(type='recto'){
+    curTag=type;
     const t=performance.now()/1000;
     // (n° de púas, forma, grosor de la púa, segundos que tarda en cruzar)
     if(type==='recto')  tines(6, ()=>0, .0003, 3);
@@ -1289,14 +1606,84 @@ const Marble = (()=>{
     if(type==='ola')    tines(5, (s,k)=>.06*Math.sin(s*Math.PI*5+k), .00035, 3.6);
     if(type==='espiral'){
       const pts=line(160,s=>{ const th=s*Math.PI*7, R=.03+.55*s; return [.5+R*Math.cos(th)/asp, .5+R*Math.sin(th)]; });
-      strokes.push({pts,t0:t,dur:7,r:.0006});
+      strokes.push({tag:curTag,pts,t0:t,dur:7,r:.0006});
     }
     if(type==='corazon'){
       const heart=(cx,cy,sc,t0)=>{ const pts=line(120,s=>{ const a=s*Math.PI*2;
         const x=16*Math.pow(Math.sin(a),3), y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
-        return [cx+x*sc/asp, cy+y*sc]; }); strokes.push({pts,t0,dur:5,r:.0005}); };
+        return [cx+x*sc/asp, cy+y*sc]; }); strokes.push({tag:curTag,pts,t0,dur:5,r:.0005}); };
       heart(.5,.52,.022,t); heart(.5,.52,.014,t+.4);
     }
+  }
+
+  /* técnicas de ebru: recetas hechas de gotas y pasadas de punzón */
+  // una pasada de n líneas paralelas; dirs: 'alt' (ida y vuelta) o 1/-1 (todas pa'l mismo lado)
+  function pass(n, vert, {off=0, dirs='alt', shape=()=>0, r=.0003, dur=3, t0=0, tag=curTag}={}){
+    const t=performance.now()/1000+t0;
+    for(let k=0;k<n;k++){
+      const p=(k+.5+off)/n, dir=dirs==='alt'?(k%2?1:-1):dirs;
+      const pts=line(40,s=>{ const a=dir>0?-.05+1.1*s:1.05-1.1*s; const o=shape(s,k); return vert?[p+o,a]:[a,p+o]; });
+      strokes.push({tag,pts,t0:t+k*.04,dur,r});
+    }
+  }
+  const pathStroke=(pts,t0,dur,r)=>strokes.push({tag:curTag,pts,t0:performance.now()/1000+t0,dur,r});
+  function tech(type,u,v){
+    const pal=getPal().c.map(hex), sz=settings.size; curTag=type;
+    if(u==null){ u=.2+Math.random()*.6; v=.2+Math.random()*.6; }
+    if(type==='battal'){        // piedras: muchas gotas salpicadas por todo el tanque
+      for(let i=0;i<34;i++) drop(Math.random(),Math.random(),rnd(.018,.06)*sz,pal[Math.random()*pal.length|0]);
+    }
+    if(type==='gelgit'){        // ida y vuelta: una pasada y otra de regreso entremedio
+      pass(8,true,{dur:2.6}); pass(8,true,{off:.5,dirs:'alt',dur:2.6,t0:1.4});
+    }
+    if(type==='hiel'){          // gota de hiel: abre un claro y empuja todo pa afuera
+      drop(u,v,rnd(.08,.12)*sz,hex('#f4efe6'));
+    }
+    if(type==='nonpareil'){     // ida y vuelta + un peine finito que tira todo pa'l mismo lado
+      pass(8,true,{dur:2.4,tag:'gelgit'}); pass(26,false,{dirs:1,r:.00011,dur:3.2,t0:2.2,tag:'fino'});
+    }
+    if(type==='pavo'){          // pavo real: ida y vuelta, peine fino y una serpentina ancha
+      pass(8,true,{dur:2.4,tag:'gelgit'}); pass(22,false,{dirs:1,r:.00012,dur:3,t0:2.2,tag:'fino'});
+      pass(5,true,{dirs:1,shape:(s,k)=>.07*Math.sin(s*Math.PI*4+k*.6),r:.00035,dur:3.8,t0:5,tag:'pavo'});
+    }
+    if(type==='tulipan'){       // tulipán: gotas una dentro de otra y el punzón dibuja los pétalos
+      const R=.055*sz; let ci=Math.random()*pal.length|0;
+      for(let j=0;j<3;j++){ drop(u,v,R*(1-j*.28),pal[ci]); ci=(ci+1)%pal.length; }
+      pathStroke(line(30,s=>[u, v+R*1.5-s*R*3.4]),.1,1.5,.00018);                                          // de arriba pa abajo: la punta
+      [-1,1].forEach(sd=>pathStroke(line(30,s=>[u+sd*(R*1.1-s*R*1.0)/asp, v-R*.1-s*R*1.1]),1.2,1.2,.00014)); // los costados hacia el centro
+      pathStroke(line(30,s=>[u+Math.sin(s*3)*R*.15/asp, v-R*1.7-s*R*1.6]),2.2,1.4,.00012);                  // el tallo
+    }
+  }
+
+  /* lectura del tanque: lo que "toca" la línea que lo recorre */
+  let lookF=null, lookW=0, lookH=0;
+  function look(w,h,sp){
+    if(!lookF || lookW!==w || lookH!==h){
+      if(lookF) free(lookF);
+      const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+      lookF={tex,fb,w,h}; lookW=w; lookH=h;
+    }
+    run(P.look,{u:dye.read,n:[w,h],sp},lookF);
+    const px=new Uint8Array(w*h*4); gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    return px;   // fila 0 = abajo
+  }
+  // grilla 9×9 (fila 0 = arriba), 3 bytes por celda
+  function grid(){
+    const px=look(9,9,.35), g=new Uint8Array(243);
+    for(let r=0;r<9;r++) for(let c=0;c<9;c++){ const a=((8-r)*9+c)*4, b=(r*9+c)*3; g[b]=px[a]; g[b+1]=px[a+1]; g[b+2]=px[a+2]; }
+    return g;
+  }
+  // foto chiquita del tanque (pa la portada de lo estampado)
+  function snapshot(long=260){
+    const W=innerWidth, Hh=innerHeight, w=Math.round(W>=Hh?long:long*W/Hh), h=Math.round(W>=Hh?long*Hh/W:long);
+    const px=look(w,h,1), c=document.createElement('canvas'); c.width=w; c.height=h;
+    const ctx=c.getContext('2d'), img=ctx.createImageData(w,h);
+    for(let y=0;y<h;y++) img.data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4), y*w*4);
+    ctx.putImageData(img,0,0);
+    return c.toDataURL('image/jpeg',.82);
   }
 
   build(false);
@@ -1312,7 +1699,7 @@ const Marble = (()=>{
   addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(ensureSize,250); });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ensureSize(); });
 
-  let last=performance.now(), ambT=0, dropT=0;
+  let last=performance.now(), ambT=0, dropT=0; const heads=[];
   function draw(){
     const now=performance.now(), raw=(now-last)/1000, dt=Math.min(1/30,raw); last=now;
     if(document.hidden) return;
@@ -1321,11 +1708,12 @@ const Marble = (()=>{
     ambT+=dt; if(settings.speed>0 && ambT>1.3){ ambT=0; const a=Math.random()*6.283, m=30*settings.speed; force(Math.random(),Math.random(),Math.cos(a)*m,Math.sin(a)*m,.015); }
     dropT+=dt; const every=14-11.5*settings.drops;
     if(settings.drops>0 && dropT>every){ dropT=0; const [x,y]=randomOutside(), [u,v]=toUV(x,y); Math.random()<settings.spots*.7 ? spot(u,v) : dropNest(u,v,rnd(.02,.06)*settings.size); }
+    heads.length=0;
     for(let i=strokes.length-1;i>=0;i--){ const s=strokes[i], k=(ts-s.t0)/s.dur;
       if(k>1){ strokes.splice(i,1); continue; } if(k<0) continue;
       const n=s.pts.length-1, f=k*n, j=Math.min(n-1,Math.floor(f)), q=f-j, a=s.pts[j], b=s.pts[j+1];
       const x=a[0]+(b[0]-a[0])*q, y=a[1]+(b[1]-a[1])*q, env=.6*Math.pow(Math.sin(Math.PI*k),.5), per=n/s.dur;
-      force(x,y,(b[0]-a[0])*per*vel.w*env,(b[1]-a[1])*per*vel.h*env,s.r); }
+      force(x,y,(b[0]-a[0])*per*vel.w*env,(b[1]-a[1])*per*vel.h*env,s.r); heads.push([x,y,s.tag]); }
     run(P.curl,{u:vel.read,tx:vel.tx},curlF);
     run(P.vort,{uVel:vel.read,uCurl:curlF,tx:vel.tx,k:strokes.length?1.2:3.5,dt},vel.write); vel.swap();   // menos remolinos mientras se peina
     run(P.div,{u:vel.read,tx:vel.tx},divF);
@@ -1346,11 +1734,13 @@ const Marble = (()=>{
   }
   let frameAvg=1/60;
   return {
-    draw, reseed, comb, relayout(){ build(true); }, get frameAvg(){ return frameAvg; },
+    draw, reseed, comb, grid, snapshot, heads(){ return heads; }, relayout(){ build(true); }, get frameAvg(){ return frameAvg; },
+    tech(type,x,y){ if(x==null) return tech(type); const [u,v]=toUV(x,y); tech(type,u,v); },
     setPal(){ const p=getPal(), a=p.c.find(c=>lum(c)>.25&&lum(c)<.85)||'#d6336c'; document.documentElement.style.setProperty('--accent',a); reseed(); },
     ping(){ const [x,y]=randomOutside(), [u,v]=toUV(x,y); Math.random()<settings.spots*.6 ? spot(u,v) : dropNest(u,v,rnd(.02,.05)*settings.size); },
-    dropAt(x,y){ const [u,v]=toUV(x,y); dropNest(u,v,rnd(.03,.07)*settings.size); },
+    dropAt(x,y){ const [u,v]=toUV(x,y); return dropNest(u,v,rnd(.03,.07)*settings.size); },
     dropColor(h){ const [x,y]=randomOutside(), [u,v]=toUV(x,y); drop(u,v,rnd(.04,.07)*settings.size,hex(h)); },
+    dropInk(x,y,h){ const [u,v]=toUV(x,y); drop(u,v,rnd(.03,.06)*settings.size,hex(h)); },
     splash(x,y,amp=1,r=.3){ const [u,v]=toUV(x,y); vortex(u,v,r,amp*170*(Math.random()<.5?-1:1)); },
     stir(x0,y0,x1,y1,dt){ const [u,v]=toUV(x1,y1), sx=vel.w/innerWidth, sy=vel.h/innerHeight; force(u,v,(x1-x0)*sx/dt,-(y1-y0)*sy/dt,.0016); },
   };
@@ -1437,7 +1827,7 @@ function addToPlaylist(){
   if(!G) return;
   const sol=G.sol.join('');
   if(playlist.some(p=>p.seed===G.songSeed && p.sol===sol)) return;
-  playlist.unshift({name:curSong.name, seed:G.songSeed, mood:curSong.mood, sol, diff:G.diff, date:new Date().toLocaleDateString('es')});
+  playlist.unshift({name:curSong.name, seed:G.songSeed, mood:curSong.mood, v:curSong.v, sol, diff:G.diff, date:new Date().toLocaleDateString('es')});
   store('rv-playlist',playlist); renderPlaylist(); toast('Guardada: '+curSong.name);
 }
 const IC_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
@@ -1447,8 +1837,10 @@ function renderPlaylist(){
   if(!playlist.length){ ul.innerHTML='<li class="empty">Aún no hay canciones. Termina una libreta y guárdala.</li>'; return; }
   playlist.forEach((p,idx)=>{
     const li=document.createElement('li'); if(plNow && plNow.idx===idx) li.classList.add('playing');
-    li.innerHTML=`<div><b></b><small>${DIFFS[p.diff]?DIFFS[p.diff].name:''} · ${p.date}</small></div><button class="pl" aria-label="Reproducir">${IC_PLAY}</button><button class="rm" aria-label="Quitar">${IC_DEL}</button>`;
+    const tank=p.kind==='tank';
+    li.innerHTML=`${tank?'<img class="plimg" alt="">':''}<div><b></b><small>${tank?'estampada':(DIFFS[p.diff]?DIFFS[p.diff].name:'')} · ${p.date}</small></div><button class="pl" aria-label="Reproducir">${IC_PLAY}</button><button class="rm" aria-label="Quitar">${IC_DEL}</button>`;
     li.querySelector('b').textContent=p.name;
+    if(tank && p.img) li.querySelector('.plimg').src=p.img;
     li.querySelector('.pl').addEventListener('click',()=>plPlay(idx));
     li.querySelector('.rm').addEventListener('click',()=>{ if(plNow && plNow.idx===idx) plStop(); playlist.splice(idx,1); store('rv-playlist',playlist); renderPlaylist(); });
     ul.appendChild(li);
@@ -1456,7 +1848,8 @@ function renderPlaylist(){
 }
 function plPlay(idx){
   initAudio(); const p=playlist[idx];
-  stopLoop(); plNow={idx, vals:p.sol.split('').map(Number), song:makeSong(p.seed, p.mood||'t')};
+  stopLoop(); const song=makeSong(p.seed, p.mood||'t', p.v||1);
+  plNow = p.kind==='tank' ? {idx, tank:hexGrid(p.grid), song} : {idx, vals:p.sol.split('').map(Number), song};
   applyFx(plNow.song); seq.step=0; startLoop();
   $('#nowName').textContent=p.name; $('#nowbar').classList.add('on'); renderPlaylist();
 }
@@ -1486,36 +1879,162 @@ const COMB_ICON = {
   espiral: 'M17 11c0-1 1-2 2-1s1 3-1 4-5 0-5-3 3-6 7-5 6 5 3 8-9 3-10-1',
   corazon: 'M17 20C9 14 6 11 6 7.5 6 4.5 9 3 11.5 3c2 0 4 1.5 5.5 3.5C18.5 4.5 20.5 3 22.5 3 25 3 28 4.5 28 7.5 28 11 25 14 17 20Z',
 };
+const circ=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+const TECH_ICON = {
+  battal:    circ(7,8,3.5)+circ(19,6,4)+circ(28,13,3)+circ(13,16,3)+circ(23,18,2),
+  gelgit:    'M4 3v16M10 19V3M16 3v16M22 19V3M28 3v16M7 19V3M13 3v16M19 19V3M25 3v16',
+  hiel:      'M17 2c4 6 7 9 7 12.5a7 7 0 0 1-14 0C10 11 13 8 17 2Z',
+  nonpareil: 'M3 5l3 3-3 3M9 5l3 3-3 3M15 5l3 3-3 3M21 5l3 3-3 3M27 5l3 3-3 3M3 12l3 3-3 3M9 12l3 3-3 3M15 12l3 3-3 3M21 12l3 3-3 3M27 12l3 3-3 3',
+  pavo:      'M17 21V10M17 10C10 10 7 6 7 3c4 0 7 2 10 5 3-3 6-5 10-5 0 3-3 7-10 7Z'+circ(17,6,1.6),
+  tulipan:   'M17 21v-8M17 17c-3 0-5-2-6-4M11 3c0 6 2 10 6 10s6-4 6-10l-3 3-3-4-3 4Z',
+};
+const toolSvg = (path,w=1.6) => `<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const lockTxt = at => `se desbloquea con ${at} libreta${at>1?'s':''} terminada${at>1?'s':''} (llevas ${PROGRESS.libretas})`;
+// técnica que se aplica donde toques: queda "armada" hasta el próximo toque al agua
+let armedTech=null;
+function useTech(c){
+  if(!c.tap){ Marble.tech(c.id); techSound(c.id); return; }
+  if(!tankMode){ const b=$('#book').getBoundingClientRect(); Marble.tech(c.id, b.left>innerWidth-b.right ? b.left*.5 : (b.right+innerWidth)/2, innerHeight*(.25+Math.random()*.5)); return; }
+  armedTech = armedTech===c.id ? null : c.id; renderTankCombs();
+  if(armedTech) toast(c.id==='hiel' ? 'toca el agua donde quieras abrir un claro' : 'toca el agua donde quieras el tulipán');
+}
 function renderCombs(){
   const n=PROGRESS.libretas, box=$('#combs'); box.innerHTML='';
-  $('#progressTxt').textContent = `libretas terminadas: ${n}`;
-  COMBS.forEach(c=>{
-    const ok=n>=c.at || PROGRESS.giftAll, b=document.createElement('button'); b.className=ok?'':'locked';
-    b.innerHTML=`<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${COMB_ICON[c.id]}"/></svg>${c.name}${ok?'':`<small>🔒 ${c.at} libreta${c.at>1?'s':''}</small>`}`;
+  $('#progressTxt').textContent = `libretas terminadas: ${n}` + (PRUEBA ? ' · 🧪 versión de prueba: todo desbloqueado' : '');
+  [...COMBS.map(c=>({...c,icon:COMB_ICON[c.id],comb:true})), ...TECHS.map(c=>({...c,icon:TECH_ICON[c.id]}))].forEach(c=>{
+    const ok=owned(c), b=document.createElement('button'); b.className=(ok?'':'locked')+(c.comb?'':' tech');
+    b.innerHTML=`${toolSvg(c.icon)}${c.name}${ok?'':`<small>🔒 ${c.at} libreta${c.at>1?'s':''}</small>`}`;
+    if(!c.comb && ok) b.title=c.info;
     b.addEventListener('click',()=>{
-      if(!ok){ toast(`se desbloquea con ${c.at} libreta${c.at>1?'s':''} terminada${c.at>1?'s':''} (llevas ${n})`); return; }
-      closeDrawer(); Marble.comb(c.id);
+      if(!ok){ toast(`${c.name}: ${lockTxt(c.at)}`); return; }
+      closeDrawer(); if(c.comb) Marble.comb(c.id); else { useTech(c); toast(`${c.name}: ${c.info}`); }
     });
     box.appendChild(b);
   });
 }
 renderCombs();
 
-/* modo tanque: jugar solo con la tinta, sin la libreta */
+/* modo tanque: jugar solo con la tinta, sin la libreta. Y el tanque suena */
 let tankMode=false;
 function renderTankCombs(){
   const box=$('#tankCombs'); box.innerHTML='';
-  COMBS.filter(c=>PROGRESS.giftAll || PROGRESS.libretas>=c.at).forEach(c=>{
+  COMBS.filter(owned).forEach(c=>{
     const b=document.createElement('button'); b.setAttribute('aria-label','Peine '+c.name); b.title='Peine '+c.name;
-    b.innerHTML=`<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${COMB_ICON[c.id]}"/></svg>`;
+    b.innerHTML=toolSvg(COMB_ICON[c.id],1.8);
     b.addEventListener('click',()=>Marble.comb(c.id)); box.appendChild(b);
   });
+  const ts=TECHS.filter(owned);
+  if(ts.length){ const sep=document.createElement('span'); sep.className='tsep'; box.appendChild(sep); }
+  ts.forEach(c=>{
+    const b=document.createElement('button'); b.setAttribute('aria-label',c.name); b.title=`${c.name}: ${c.info}`;
+    if(armedTech===c.id) b.className='armed';
+    b.innerHTML=toolSvg(TECH_ICON[c.id],1.8);
+    b.addEventListener('click',()=>{ useTech(c); if(!c.tap) toast(c.name); }); box.appendChild(b);
+  });
 }
-function enterTank(){ tankMode=true; closeDrawer(); renderTankCombs(); document.body.classList.add('tank'); initAudio(); toast('toca pa soltar tinta · arrastra pa moverla'); }
-function exitTank(){ tankMode=false; document.body.classList.remove('tank'); }
+function updSingBtn(){ const b=$('#btnTankSing'); b.classList.toggle('off',!tankSing); b.setAttribute('aria-label', tankSing?'Silenciar el tanque':'Que suene el tanque'); document.body.classList.toggle('sing',tankSing); }
+function tankSingOn(){
+  tankSing=true; tankGrid=null;
+  if(!tankSong) tankSong=makeSong(newSeed(), moodNow());
+  initAudio(); stopLoop(); applyFx(tankSong); seq.step=0; startLoop(); whooshStart(); updSingBtn();
+}
+function tankSingOff(){ tankSing=false; whooshStop(); stopLoop(); applyFx(curSong); updSingBtn(); }
+/* riel de tintas al borde del tanque: cada tinta desbloqueada es un instrumento pa tocar.
+   Elegida una, cada toque suelta una gota de ese color y suena su nota (más arriba = más agudo). */
+const TIMBRE_NAME = {bell:'campanita', musicbox:'cajita de música', celesta:'celesta', koto:'koto', steel:'tambor de acero', marimba:'marimba', glass:'copa de cristal', chime:'campanas de viento',
+  harp:'arpa', kalimba:'kalimba', water:'gotitas de agua', bowed:'chelo', pluck:'cuerdita', vibes:'vibráfono', flute:'flauta', breath:'soplido', choir:'coro', felt:'piano de fieltro',
+  organ:'armonio', bowl:'cuenco tibetano', toypiano:'piano de juguete', mute:'piano apagado', bass:'bajo'};
+let tankInk=null;   // null = la mezcla de siempre (gotas de la paleta, sin nota)
+const inkRGB = h => [1,3,5].map(j=>parseInt(h.slice(j,j+2),16));
+/* tocar el agua: la altura de pantalla elige la nota en una escalera de ~2,5 octavas de la escala
+   de la canción (arriba = agudo), y debajo suena armonía tomada del acorde del compás que va sonando.
+   Si el tanque está sonando, el toque espera al próximo tiempo pa caer a tempo. */
+function tapMoment(S){
+  const now=ac.currentTime+.01;
+  if(!(tankSing && seq.on)) return {t:now, row:S.rows[0]};
+  const sd=stepOf(S), k=Math.max(0,Math.floor((seq.next-now)/sd));   // seq.next = próximo paso agendado
+  const t=seq.next-k*sd, step=((seq.step-k)%81+81)%81;
+  return {t:Math.max(now,t), row:S.rows[RI[step]]};
+}
+function tankLadder(S){
+  const sc=S.scale||[0,2,4,7,9], root=S.root||Math.round(69+12*Math.log2(S.notes[0]/440))-12, L=sc.length;
+  const lad=[]; for(let i=0;i<L*2+3;i++) lad.push(root+sc[i%L]+12*Math.floor(i/L));   // desde la tónica grave hasta ~2,5 octavas arriba
+  return {lad, root};
+}
+function playTap(cols, y=.5, pan=0){
+  initAudio(); const S=tankSong||curSong, {lad, root}=tankLadder(S);
+  const top=Math.max(0,Math.min(1,1-y)), m0=lad[Math.round(top*(lad.length-1))];
+  const {t,row}=tapMoment(S);
+  // notas del acorde actual (en midi, sin octava) pa armonizar hacia abajo
+  const pcs=row.chord.map(f=>Math.round(69+12*Math.log2(f/440))%12);
+  const below=[]; let m=m0-3;
+  while(below.length<3 && m>Math.max(m0-26, root-6)){ if(pcs.includes(((m%12)+12)%12)) { below.push(m); m-=3; } else m--; }
+  const voices=cols.map(c=>inkVoice(...c)).filter(Boolean);
+  if(!voices.length) return;
+  const main=voices[0], extra = voices.length>1 ? voices.slice(1) : [main,main];   // una tinta sola: se armoniza con ella misma (acorde de 3), más suave
+  const play=(v,mid,vel)=>{ if(v[0]==='bass') bass(row.bass*(mid>=root+12?2:1),t,.24*vel/.42,1.6); else voice(v[0], mtof(mid+12*v[1]), t, vel, pan); };
+  play(main,m0,.42);
+  extra.forEach((v,j)=>{ if(below[j]!=null) play(v, below[j], voices.length>1 ? .32 : .22-j*.05); });
+  return t;
+}
+function playInk(h, y=.5, pan=0){ return playTap([inkRGB(h)], y, pan); }
+function renderInkRail(){
+  const box=$('#inkRail'); box.innerHTML='';
+  const mk=(h,label)=>{ const b=document.createElement('button'); b.setAttribute('aria-label',label); b.title=label;
+    if(h){ b.style.background=h; } else { b.className='mix'; b.style.background=swatchBg(getPal()); }
+    if(tankInk===h) b.classList.add('on');
+    b.addEventListener('click',()=>{
+      tankInk = h; renderInkRail();
+      if(!h){ toast('mezcla: gotas de tu paleta'); return; }
+      const v=inkVoice(...inkRGB(h)); toast(`${label} · ${v?TIMBRE_NAME[v[0]]:'goma (silencio)'}`); playInk(h,.45);
+    });
+    box.appendChild(b); };
+  mk(null,'Mezcla');
+  ACRYLICS.filter(([,h])=>PROGRESS.libretas>=inkAt(h)).forEach(([name,h])=>mk(h,name));
+}
+function enterTank(){
+  tankMode=true; armedTech=null; closeDrawer(); renderTankCombs(); renderInkRail(); document.body.classList.add('tank');
+  if(plNow) plStop(true);
+  tankSong=makeSong(newSeed(), moodNow());
+  if(settings.tankSing!==false) tankSingOn(); else { initAudio(); updSingBtn(); }
+  toast(tankSing ? 'pinta y escucha: la línea toca los bordes de la tinta' : 'toca pa soltar tinta · arrastra pa moverla');
+}
+function exitTank(){
+  tankMode=false; armedTech=null; document.body.classList.remove('tank','sing','opts'); $('#btnTankOpts').classList.remove('on');
+  if(tankSing){ tankSing=false; whooshStop(); stopLoop(); applyFx(curSong); }
+  if(settings.loop && G && !coverClosed) startLoop();
+}
 $('#btnTank').addEventListener('click',enterTank);
 $('#btnTankBack').addEventListener('click',exitTank);
+const MOOD_ORDER=['m','t','n','d'];
+$('#btnTankSong').addEventListener('click',()=>{
+  initAudio();
+  const mood=MOOD_ORDER[(MOOD_ORDER.indexOf((tankSong&&tankSong.mood)||moodNow())+1)%4];
+  tankSong=makeSong(newSeed(), mood);
+  if(tankSing){ stopLoop(); applyFx(tankSong); seq.step=0; startLoop(); whooshStart(); }
+  toast(`♪ ${tankSong.name} · ${MOODS[mood].name} · ${tankSong.scaleName}`);
+});
+$('#btnTankOpts').addEventListener('click',()=>{ const on=document.body.classList.toggle('opts'); $('#btnTankOpts').classList.toggle('on',on); });
 $('#btnTankSeed').addEventListener('click',()=>Marble.reseed());
+$('#btnTankSing').addEventListener('click',()=>{ if(tankSing){ tankSingOff(); settings.tankSing=false; toast('tanque en silencio'); } else { tankSingOn(); settings.tankSing=true; toast('♪ '+tankSong.name); } saveSettings(); });
+
+/* estampar: se apoya el papel sobre el agua y queda la portada + su canción en la playlist */
+const gridHex = g => Array.from(g, x=>x.toString(16).padStart(2,'0')).join('');
+const hexGrid = s => Uint8Array.from(s.match(/../g), x=>parseInt(x,16));
+function stamp(){
+  const g=Marble.grid(); if(!g){ toast('acá no se puede estampar (el navegador no tiene WebGL2)'); return; }
+  const img=Marble.snapshot(), S=tankSong||makeSong(newSeed(), moodNow());
+  const name=songName(newSeed(), S.mood);
+  const fl=$('#stampFlash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  pageSound();
+  playlist.unshift({kind:'tank', name, seed:S.seed, mood:S.mood, v:S.v, grid:gridHex(g), img, date:new Date().toLocaleDateString('es')});
+  try{ localStorage.setItem('rv-playlist', JSON.stringify(playlist)); }
+  catch(e){ playlist.shift(); toast('no queda espacio pa guardar más estampados, borra alguno de la playlist'); return; }
+  renderPlaylist();
+  setTimeout(()=>{ $('#stampImg').src=img; $('#stampName').textContent=name; $('#stampModal').classList.add('on'); },650);
+}
+$('#btnStamp').addEventListener('click',stamp);
+$('#btnStampOk').addEventListener('click',()=>$('#stampModal').classList.remove('on'));
 $('#btnSong').addEventListener('click',()=>{ closeDrawer(); confirmLeave(()=>{ initAudio(); plStop(true); setSong(newSeed(), true, moodNow()); if(G && G.done) fillWin(); if(settings.loop && !seq.on) startLoop(); }); });
 
 /* pantalla completa */
@@ -1577,11 +2096,13 @@ function renderInks(){
 $('#btnFill').addEventListener('click',()=>{ if(!settings.custom.length){ toast('Elige al menos una tinta'); return; } settings.pal='custom'; saveSettings(); Marble.setPal(); renderSwatches(); closeDrawer(); });
 renderSwatches();
 
+// cada ajuste tiene dos deslizadores (en el cajón y en las opciones del tanque) que se mueven juntos
 [['sSize','size'],['sSpots','spots'],['sDrops','drops'],['sSpeed','speed'],['sVol','vol'],['sTempo','tempo']].forEach(([id,k])=>{
-  const el=$('#'+id); el.value=settings[k];
-  el.addEventListener('input',()=>{ settings[k]=parseFloat(el.value); saveSettings();
-    if(k==='vol' && master) master.gain.value=settings.vol;
-    if(k==='tempo' && ac) dly.delayTime.value=Math.min(2.5, stepOf(seqSong())*seqSong().dlySteps); });
+  const els=[$('#'+id), document.querySelector(`#tankOpts [data-k="${k}"]`)];
+  els.forEach(el=>{ el.value=settings[k];
+    el.addEventListener('input',()=>{ settings[k]=parseFloat(el.value); saveSettings(); els.forEach(o=>{ if(o!==el) o.value=el.value; });
+      if(k==='vol' && master) master.gain.value=settings.vol;
+      if(k==='tempo' && ac) dly.delayTime.value=Math.min(2.5, stepOf(seqSong())*seqSong().dlySteps); }); });
 });
 $('#sLoop').checked=settings.loop; $('#sZen').checked=settings.zen;
 $('#sLoop').addEventListener('change',e=>{ settings.loop=e.target.checked; saveSettings(); if(settings.loop){ initAudio(); startLoop(); } else stopLoop(); });
@@ -1615,7 +2136,7 @@ $('#sLite').addEventListener('change',e=>setLite(e.target.checked,false));
 /* tocar el fondo: toque = gota de tinta, arrastrar = mover el líquido */
 let ptr=null;
 document.addEventListener('pointerdown', e=>{
-  if(e.target.closest('.book,.bar,.drawer,button,.scrim,.nowbar,.note,.modal,.tankbar,.tour')) return;
+  if(e.target.closest('.book,.bar,.drawer,button,.scrim,.nowbar,.note,.modal,.tankbar,.tankopts,.inkrail,.tour')) return;
   ptr={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:0};
   $('#hintline').classList.add('gone');
 });
@@ -1623,18 +2144,22 @@ document.addEventListener('pointermove', e=>{
   if(!ptr || e.pointerId!==ptr.id) return;
   const now=performance.now(), dt=Math.max(.008,(now-ptr.t)/1000);
   Marble.stir(ptr.x,ptr.y,e.clientX,e.clientY,dt);
+  if(tankMode){ const sp=Math.hypot(e.clientX-ptr.x,e.clientY-ptr.y)/dt; dragLevel=Math.max(dragLevel,Math.min(1,sp/1600)); if(ptr.moved>10) dragNote(e.clientX,e.clientY); }
   ptr.moved+=Math.hypot(e.clientX-ptr.x,e.clientY-ptr.y); ptr.x=e.clientX; ptr.y=e.clientY; ptr.t=now;
 });
 document.addEventListener('pointerup', e=>{
   if(!ptr || e.pointerId!==ptr.id) return;
-  if(ptr.moved<10){ Marble.dropAt(ptr.sx,ptr.sy); plip(); inkTaps++; if(inkTaps===30||inkTaps===80||inkTaps===150) toast(frase('tinta')); }
+  if(ptr.moved<10 && armedTech){ Marble.tech(armedTech,ptr.sx,ptr.sy); techSound(armedTech,ptr.sx,ptr.sy); armedTech=null; renderTankCombs(); }
+  else if(ptr.moved<10 && tankMode && tankInk){ Marble.dropInk(ptr.sx,ptr.sy,tankInk); playInk(tankInk, ptr.sy/innerHeight, (ptr.sx/innerWidth-.5)*1.4); }
+  else if(ptr.moved<10 && tankMode){ const cols=Marble.dropAt(ptr.sx,ptr.sy); if(cols) playTap(cols, ptr.sy/innerHeight, (ptr.sx/innerWidth-.5)*1.4); else plip(); }
+  else if(ptr.moved<10){ Marble.dropAt(ptr.sx,ptr.sy); plip(); inkTaps++; if(inkTaps===30||inkTaps===80||inkTaps===150) toast(frase('tinta')); }
   ptr=null;
 });
 document.addEventListener('pointercancel',()=>{ ptr=null; });
 
 document.addEventListener('keydown',e=>{
   if(e.key==='f'||e.key==='F'){ toggleFS(); return; }
-  if(!G || coverClosed || G.done) return;
+  if(!G || coverClosed || G.done || tankMode) return;
   if(e.key>='1'&&e.key<='9'){ input(+e.key); return; }
   if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){ erase(); return; }
   if(e.key==='n'||e.key==='N'){ notesMode=!notesMode; render(); return; }
@@ -1793,7 +2318,7 @@ const TOUR_A = [
   {t:'.cv-menu',   txt:'Pa abrir la libreta elige una dificultad. Difícil es pa cuando andes con hiperfoco 🤓☝🏻'},
   {t:null,         txt:'Lo de atrás es un tanque de marmolado de verdad: toca pa soltar tinta y arrastra pa moverla. (la tinta no es gratis,,, bromita)', fx:()=>{ Marble.ping(); Marble.ping(); Marble.ping(); }},
   {t:'#btnLoop',   txt:'Cada número es una nota y el tablero se toca solito. Cada libreta trae su propia canción, y cambia según la hora del día.'},
-  {t:'#btnMenu',   txt:'Acá están los ajustes: tintas, peines, tu playlist y el modo pa jugar solo con la tinta. Terminando libretas se desbloquean tintas y peines nuevos.'},
+  {t:'#btnMenu',   txt:'Acá están los ajustes: tintas, peines, tu playlist y el modo pa jugar solo con la tinta. Terminando libretas se desbloquean tintas, peines y técnicas de ebru nuevas. Y en el modo tinta, el tanque suena: lo que pintas es la canción.'},
   {t:'#btnFull',   txt:'Pantalla completa, pa que nada te distraiga (ni los reels 🧍‍♂️)'},
   {t:null,         txt:'Tip: en ajustes puedes dejarme en tu pantalla de inicio, como app. No ocupa espacio, prometido 🤞', skip:()=>isInstalled()},
   {t:null,         txt:'Eso. Ahora a jugar. Libertad de acción (pero no tanta) 🖤', last:'vamos'},
@@ -1805,12 +2330,36 @@ const TOUR_B = [
   {t:'.tools [data-t=hint]', txt:'Pista, por si te atoras. No le cuentes A NADIE.'},
   {t:null,         txt:'Cuando completes una fila, columna o caja, suena su melodía. Y cuando termines la libreta,,, ya vas a ver 🫂', last:'dale'},
 ];
+/* novedades de la actualización: se muestran una vez a quien ya conocía la libreta.
+   Pa una actualización futura: nuevo arreglo y nueva llave (n2, n3...) */
+function unlockSummary(){
+  if(PRUEBA || PROGRESS.giftAll) return 'Y todo lo desbloqueable ya está abierto pa ti: las 24 tintas, los 6 peines y 6 técnicas de ebru de verdad (battal, gel-git, hiel, nonpareil, pavo real y tulipán) 🎁';
+  const n=PROGRESS.libretas, inks=ACRYLICS.filter(([,h])=>n<inkAt(h)).length;
+  const combs=COMBS.filter(c=>!owned(c)).length, lockedT=TECHS.filter(c=>!owned(c)), techs=lockedT.length;
+  const next=[...COMBS,...TECHS].filter(c=>!owned(c)).sort((a,b)=>a.at-b.at)[0];
+  const parts=[inks&&`${inks} tintas más`, combs&&`${combs} peine${combs>1?'s':''}`, techs&&`${techs} técnica${techs>1?'s':''} de ebru de verdad (${lockedT.map(c=>c.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/,' y $1')})`].filter(Boolean);
+  if(!parts.length) return 'Y ya desbloqueaste todo, todito. Eres la jefa del tanque 👑';
+  const list=parts.length>1 ? parts.slice(0,-1).join(', ')+' y '+parts[parts.length-1] : parts[0];
+  return `Terminando libretas se desbloquean ${list}. Llevas ${n} libreta${n===1?'':'s'}${next?`, y con ${next.at} sale ${COMBS.includes(next)?'el peine '+next.name.toLowerCase():next.name}`:''} 👀`;
+}
+const TOUR_N1 = [
+  {t:null,           txt:'JELOUSSS 👀 t actualicé la app y trae weaitas nuevas muejeje. Te la hago cortita.'},
+  {t:'#btnLoop',     txt:'Las canciones del tablero ahora traen muchos más instrumentos (¡22!, keai loko ono,,,). Tus canciones guardadas siguen sonando igualito, no te asustes.'},
+  {t:null,           txt:'ESTA WEA TA LETAL: el modo tinta. Una línea recorre el agua de lao a lao y toca los bordes de los colores. Lo que pintas es la canción 🎶', fx:()=>{ if(!tankMode) enterTank(); }},
+  {t:'#inkRail',     txt:'Cada tinta es un instrumento: cajita de música, arpa, gotitas de agua, coro, cuenco, mil weas,,, Elige una y toca el awa: arriba suena agudo, abajo grave. Y el blanco es silencio.'},
+  {t:'#tankCombs',   txt:'Los peines y las técnicas también tocan, cada uno a su manera: el corazón late, la espiral se abre 🫦, la ola ondula. Y si revuelves con el dedo, el agua suena más 🌊'},
+  {t:'#btnTankSong', txt:'Este cambia la música del tanque: otra escala y otro ánimo (de mañana, de tarde, de noche o de madrugada).'},
+  {t:'#btnTankOpts', txt:'Y acá están las opciones del tanque (tamaño de gotas, manchitas, corriente,,,) sin tener que ir al menú.'},
+  {t:'#btnStamp',    txt:'Cuando te guste cómo quedó, podí estampar: como sacar el papel del agua. Queda la portada con su canción en tu playlist 🖤'},
+  {t:null,           txt:unlockSummary},
+  {t:'#btnTankBack', txt:'Pa volver a la libreta, la flechita. Eso era. Ahora a pintar (y a desbloquear) 🎨', last:'a pintar'},
+];
 let tourFlags = Object.assign({a:false,b:false}, load('rv-tour')||{});
 let tourRun=null;
 function placeTour(){
   if(!tourRun) return;
   const st=tourRun.steps[tourRun.i], hole=$('#tourHole'), card=$('#tourCard');
-  const el = st.t ? [...document.querySelectorAll(st.t)].find(e=>e.offsetParent) : null;
+  const el = st.t ? [...document.querySelectorAll(st.t)].find(e=>e.offsetParent || (getComputedStyle(e).position==='fixed' && e.getClientRects().length)) : null;
   const cw=card.offsetWidth, ch=card.offsetHeight, m=12;
   if(!el){ hole.classList.add('none'); card.style.left=(innerWidth-cw)/2+'px'; card.style.top=Math.max(m,(innerHeight-ch)/2)+'px'; return; }
   hole.classList.remove('none');
@@ -1822,11 +2371,11 @@ function placeTour(){
 }
 function showTourStep(){
   const {steps,i}=tourRun, st=steps[i];
-  $('#tourTxt').textContent=st.txt; $('#tourCount').textContent=`${i+1}/${steps.length}`;
+  $('#tourTxt').textContent=typeof st.txt==='function' ? st.txt() : st.txt; $('#tourCount').textContent=`${i+1}/${steps.length}`;
   $('#tourNext').textContent = i===steps.length-1 ? (st.last||'listo') : 'siguiente';
   $('#tourSkip').style.visibility = i===steps.length-1 ? 'hidden' : 'visible';
-  requestAnimationFrame(placeTour);
   if(st.fx) st.fx();
+  requestAnimationFrame(placeTour); setTimeout(placeTour,650);   // de nuevo cuando terminen de aparecer las cosas (ej. la barra del tanque)
   if(ac){ const t=ac.currentTime; voice('kalimba', curSong.notes[Math.min(8,i)]*2, t, .12, (i%3-1)*.4); }
 }
 function runTour(steps, key, after){
@@ -1847,7 +2396,10 @@ $('#btnTour').addEventListener('click',()=>{
   if(coverClosed) setTimeout(()=>runTour(TOUR_A,'a'),350);
   else setTimeout(()=>runTour(TOUR_B,'b'),350);   // con la libreta abierta, muestra la parte del tablero
 });
-if(!tourFlags.a) setTimeout(()=>runTour(TOUR_A,'a'),1100);
+// primera vez: el recorrido normal (y las novedades ya vienen incluidas). Si ya lo conocía: las novedades, una vez
+if(!tourFlags.a) setTimeout(()=>runTour(TOUR_A,'a',()=>{ tourFlags.n1=true; store('rv-tour',tourFlags); }),1100);
+else if(!tourFlags.n1) setTimeout(()=>runTour(TOUR_N1,'n1'),1100);
+$('#btnNews').addEventListener('click',()=>{ closeDrawer(); setTimeout(()=>runTour(TOUR_N1,'n1'),350); });
 
 /* ---------- diseño adaptable: mide la pantalla real y calcula el tamaño de la libreta ---------- */
 function layout(){
@@ -1883,7 +2435,7 @@ layout();
 
 /* arranque */
 if(G && G.sol){
-  if(!G.songSeed) G.songSeed=newSeed();
+  if(!G.songSeed){ G.songSeed=newSeed(); G.sv=SONG_V; }
   setSong(G.songSeed,false);
   if(!G.done) $('#btnContinue').style.display='block';
   render();
@@ -1892,7 +2444,7 @@ Marble.setPal();
 updLoopBtn(); renderPlaylist();
 requestAnimationFrame(()=>requestAnimationFrame(paintCover));
 let crt=null; addEventListener('resize',()=>{ clearTimeout(crt); crt=setTimeout(paintCover,200); });
-(function loop(){ Marble.draw(); processVis(); requestAnimationFrame(loop); })();
+(function loop(){ Marble.draw(); processVis(); processTankVis(); requestAnimationFrame(loop); })();
 </script>
 </body>
 </html>
